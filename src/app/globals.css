@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --app-bg: #0B1727;
+  --app-panel: #101E30;
+  --app-grid: #35516B;
+  --app-text: #FFFFFF;
+  --app-muted: #A5B4C7;
+  --app-green: #4ADE80;
+  --app-cyan: #22D3EE;
+  --app-orange: #FFAD35;
+  --app-red: #FB7185;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme="light"], .light {
+  --app-bg: #F4F7FB;
+  --app-panel: #FFFFFF;
+  --app-grid: #CBD5E1;
+  --app-text: #172B45;
+  --app-muted: #64748B;
+  --app-green: #16A34A;
+  --app-cyan: #0891B2;
+  --app-orange: #D97706;
+  --app-red: #DC4660;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-app-bg: var(--app-bg);
+  --color-app-panel: var(--app-panel);
+  --color-app-grid: var(--app-grid);
+  --color-app-text: var(--app-text);
+  --color-app-muted: var(--app-muted);
+  --color-app-green: var(--app-green);
+  --color-app-cyan: var(--app-cyan);
+  --color-app-orange: var(--app-orange);
+  --color-app-red: var(--app-red);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
