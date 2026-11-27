@@ -13,12 +13,12 @@ export function useOta(onLog?: (msg: string) => void) {
   }, [onLog]);
 
   const uploadOta = useCallback(
-    async (targetIp: string, file: File, endpoint = "/update") => {
+    async (targetIp: string, file: File, endpoint = "/update", useProxy = true) => {
       if (!targetIp.trim()) {
         const err = "Por favor ingresa la IP del ESP32 en tu red local.";
         setError(err);
         log(`[OTA Error] ${err}`);
-        return;
+        return false;
       }
 
       setError(null);
@@ -26,9 +26,12 @@ export function useOta(onLog?: (msg: string) => void) {
       setPercentage(0);
 
       const cleanIp = targetIp.trim().replace(/^http:\/\//, "").replace(/\/$/, "");
-      const targetUrl = `http://${cleanIp}${endpoint}`;
+      const directTargetUrl = `http://${cleanIp}${endpoint}`;
+      const targetUrl = useProxy
+        ? `/api/ota?target=${encodeURIComponent(directTargetUrl)}`
+        : directTargetUrl;
 
-      log(`[OTA] Conectando con ESP32 en ${targetUrl}...`);
+      log(`[OTA] ${useProxy ? "Vía Proxy Local" : "Conexión Directa"}: Conectando con ESP32 en ${directTargetUrl}...`);
       log(`[OTA] Preparando archivo ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`);
 
       return new Promise<boolean>((resolve) => {
@@ -53,7 +56,14 @@ export function useOta(onLog?: (msg: string) => void) {
             setPercentage(100);
             resolve(true);
           } else {
-            const err = `Fallo en el servidor ESP32 (HTTP ${xhr.status}): ${xhr.responseText || xhr.statusText}`;
+            let detail = xhr.statusText;
+            try {
+              const res = JSON.parse(xhr.responseText);
+              if (res.error) detail = res.error;
+            } catch {
+              if (xhr.responseText) detail = xhr.responseText;
+            }
+            const err = `Fallo en el servidor ESP32 (HTTP ${xhr.status}): ${detail}`;
             setError(err);
             setStatus("error");
             log(`[OTA Error] ${err}`);
@@ -62,7 +72,9 @@ export function useOta(onLog?: (msg: string) => void) {
         });
 
         xhr.addEventListener("error", () => {
-          const err = "Error de red o conexión rechazada. Verifica que la IP sea correcta y que estés en la misma red Wi-Fi.";
+          const err = useProxy
+            ? "Error de conexión con el servidor ESP32 a través del proxy. Verifica que la IP sea correcta y que el servidor OTA esté activo en el ESP32."
+            : "Error de red o bloqueo de navegador (CORS / Private Network Access). Activa la casilla 'Usar Proxy Local' para eludir restricciones de navegador.";
           setError(err);
           setStatus("error");
           log(`[OTA Error] ${err}`);
