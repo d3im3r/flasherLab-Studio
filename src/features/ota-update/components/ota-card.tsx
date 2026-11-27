@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Wifi, Upload, CheckCircle, AlertCircle, Code, ChevronDown, ChevronUp, Copy, Check } from "lucide-react";
+import { Wifi, Upload, CheckCircle, AlertCircle, Code, ChevronDown, ChevronUp, Copy, Check, Radio, AlertTriangle } from "lucide-react";
 import { useOta } from "../hooks/use-ota";
 
 interface OtaCardProps {
-  onLog: (msg: string) => void;
+  onLog: (msg: string, type?: "stdout" | "system" | "error") => void;
 }
 
 const ESP32_OTA_CODE_SNIPPET = `// === Código OTA para añadir a tu sketch de Arduino / PlatformIO con micro-ROS ===
@@ -63,15 +63,18 @@ void setupOTA() {
 `;
 
 export function OtaCard({ onLog }: OtaCardProps) {
-  const [ip, setIp] = useState("192.168.1.150");
+  const [ip, setIp] = useState("192.168.1.19");
   const [endpoint, setEndpoint] = useState("/update");
   const [useProxy, setUseProxy] = useState(true);
   const [showCodeGuide, setShowCodeGuide] = useState(false);
   const [copied, setCopied] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [pingStatus, setPingStatus] = useState<"idle" | "checking" | "online" | "offline">("idle");
 
   const { status, percentage, error, uploadOta } = useOta(onLog);
   const isUploading = status === "uploading";
+
+  const isMergedFile = Boolean(selectedFile && selectedFile.name.toLowerCase().includes("merged"));
 
   const handleStartOta = async () => {
     if (!selectedFile) return;
@@ -82,6 +85,26 @@ export function OtaCard({ onLog }: OtaCardProps) {
     await navigator.clipboard.writeText(ESP32_OTA_CODE_SNIPPET);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCheckConnection = async () => {
+    if (!ip.trim()) return;
+    setPingStatus("checking");
+    const cleanIp = ip.trim().replace(/^http:\/\//, "").replace(/\/$/, "");
+    try {
+      const res = await fetch(`/api/ota?target=${encodeURIComponent(`http://${cleanIp}/`)}`);
+      const data = await res.json();
+      if (data.online) {
+        setPingStatus("online");
+        onLog(`[OTA] ESP32 respondiendo correctamente en http://${cleanIp}/`, "system");
+      } else {
+        setPingStatus("offline");
+        onLog(`[OTA Error] No se pudo conectar con el ESP32 en ${cleanIp}.`, "error");
+      }
+    } catch {
+      setPingStatus("offline");
+      onLog(`[OTA Error] Error al verificar la IP ${cleanIp}.`, "error");
+    }
   };
 
   return (
@@ -150,13 +173,35 @@ export function OtaCard({ onLog }: OtaCardProps) {
         <div className="mt-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="sm:col-span-2">
-              <label htmlFor="esp32-ip" className="block text-xs text-app-muted mb-1">IP Local del ESP32:</label>
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="esp32-ip" className="block text-xs text-app-muted">IP Local del ESP32:</label>
+                <button
+                  type="button"
+                  onClick={handleCheckConnection}
+                  disabled={pingStatus === "checking" || !ip.trim()}
+                  className="text-[10px] font-mono text-app-cyan hover:underline cursor-pointer flex items-center gap-1"
+                >
+                  <Radio className="w-3 h-3" />
+                  <span>
+                    {pingStatus === "checking"
+                      ? "Verificando..."
+                      : pingStatus === "online"
+                      ? "En línea ✓"
+                      : pingStatus === "offline"
+                      ? "No responde ✗"
+                      : "Verificar conexión"}
+                  </span>
+                </button>
+              </div>
               <input
                 id="esp32-ip"
                 type="text"
                 value={ip}
-                onChange={(e) => setIp(e.target.value)}
-                placeholder="192.168.1.100 o microros.local"
+                onChange={(e) => {
+                  setIp(e.target.value);
+                  setPingStatus("idle");
+                }}
+                placeholder="192.168.1.19"
                 className="w-full bg-app-bg border border-app-grid rounded px-3 py-1.5 text-app-text text-xs font-mono focus:border-app-cyan focus:outline-none"
               />
             </div>
@@ -174,7 +219,10 @@ export function OtaCard({ onLog }: OtaCardProps) {
           </div>
 
           <div>
-            <span className="block text-xs text-app-muted mb-1">Archivo Firmware para OTA (.bin):</span>
+            <div className="flex items-center justify-between mb-1">
+              <span className="block text-xs text-app-muted">Archivo Firmware para OTA (.bin):</span>
+              <span className="text-[10px] text-app-muted font-mono">Usa <strong>firmware.bin</strong>, no merged</span>
+            </div>
             <label className="flex items-center justify-between gap-2 w-full py-2.5 px-3.5 rounded-xl bg-app-bg border border-dashed border-app-grid hover:border-app-cyan cursor-pointer text-xs text-app-text transition">
               <span className="truncate">
                 {selectedFile ? selectedFile.name : "Seleccionar firmware.bin..."}
@@ -190,6 +238,22 @@ export function OtaCard({ onLog }: OtaCardProps) {
               />
             </label>
           </div>
+
+          {/* Advertencia si el usuario selecciona firmware-merged.bin para OTA */}
+          {isMergedFile && (
+            <div className="p-3 rounded-lg bg-app-orange/15 border border-app-orange/40 text-app-orange text-xs flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-semibold text-[11px]">Archivo incompatible con OTA detectado</p>
+                <p className="text-[11px] leading-relaxed text-app-muted">
+                  Has seleccionado un archivo <code>merged</code> (volcado total de 4MB con bootloader y particiones).
+                  Para actualizar por Wi-Fi debes seleccionar el archivo <strong>firmware.bin</strong> ubicado en:
+                  <br />
+                  <code className="text-app-text">.pio/build/denky32/firmware.bin</code>
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Opción de Proxy Local */}
           <div className="flex items-center gap-2 pt-1">
@@ -226,7 +290,7 @@ export function OtaCard({ onLog }: OtaCardProps) {
       <div className="mt-5 pt-3 border-t border-app-grid/60">
         <button
           onClick={handleStartOta}
-          disabled={!selectedFile || isUploading || !ip.trim()}
+          disabled={!selectedFile || isUploading || !ip.trim() || isMergedFile}
           className="w-full py-3 px-4 rounded-xl bg-app-cyan hover:bg-app-cyan/90 active:bg-app-cyan/80 text-[#0B1727] font-bold text-xs flex items-center justify-center gap-2 transition shadow-[0_0_20px_rgba(8,145,178,0.25)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <Wifi className="w-4 h-4" />

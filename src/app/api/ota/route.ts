@@ -1,5 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 
+export async function GET(req: NextRequest) {
+  try {
+    const target = req.nextUrl.searchParams.get("target");
+    if (!target) {
+      return NextResponse.json({ error: "Parámetro 'target' requerido." }, { status: 400 });
+    }
+
+    // Ping / Comprobación rápida de estado
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2000);
+
+    const res = await fetch(target, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    const text = await res.text().catch(() => "");
+    const isFlasherLabOta = text.includes("flasherLab Studio") || text.includes("OTA Receiver");
+
+    return NextResponse.json({
+      online: res.ok,
+      status: res.status,
+      isFlasherLabOta,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ online: false, error: msg }, { status: 502 });
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const target = req.nextUrl.searchParams.get("target");
