@@ -48,6 +48,7 @@ export function useFlasher({
   });
   const [error, setError] = useState<string | null>(null);
   const [eraseAll, setEraseAll] = useState<boolean>(false);
+  const [autoReset, setAutoReset] = useState<boolean>(true);
 
   const log = useCallback((msg: string, type: "stdout" | "system" | "error" = "system") => {
     if (onLog) onLog(msg, type);
@@ -176,18 +177,22 @@ export function useFlasher({
         statusText: "¡Firmware grabado exitosamente!",
       }));
 
-      // Reinicio de hardware físico para arrancar el firmware
-      try {
-        log("[Flasher] Enviando pulso de reinicio por hardware (RTS=EN, DTR=IO0)...", "system");
-        const dev = activeTransport.device;
-        if (dev) {
-          await dev.setSignals({ requestToSend: true, dataTerminalReady: false });
-          await new Promise((r) => setTimeout(r, 120));
-          await dev.setSignals({ requestToSend: false, dataTerminalReady: false });
-          await new Promise((r) => setTimeout(r, 80));
+      // Reinicio de hardware físico para arrancar el firmware si autoReset está habilitado
+      if (autoReset) {
+        try {
+          log("[Flasher] Enviando pulso de reinicio por hardware (RTS=EN, DTR=IO0)...", "system");
+          const dev = activeTransport.device;
+          if (dev) {
+            await dev.setSignals({ requestToSend: true, dataTerminalReady: false });
+            await new Promise((r) => setTimeout(r, 120));
+            await dev.setSignals({ requestToSend: false, dataTerminalReady: false });
+            await new Promise((r) => setTimeout(r, 80));
+          }
+        } catch (resetErr: unknown) {
+          console.warn("Reset aviso:", resetErr);
         }
-      } catch (resetErr: unknown) {
-        console.warn("Reset aviso:", resetErr);
+      } else {
+        log("[Flasher] Auto-reset deshabilitado por el usuario. El ESP32 permanece en modo bootloader.", "system");
       }
 
       try {
@@ -240,7 +245,7 @@ export function useFlasher({
 
       return false;
     }
-  }, [baudRate, eraseAll, getPort, log, prepareForFlashing, resumeAfterFlashing]);
+  }, [baudRate, eraseAll, autoReset, getPort, log, prepareForFlashing, resumeAfterFlashing]);
 
   const resetStatus = useCallback(() => {
     setStatus("idle");
@@ -261,6 +266,8 @@ export function useFlasher({
     error,
     eraseAll,
     setEraseAll,
+    autoReset,
+    setAutoReset,
     flashFiles,
     resetStatus,
   };

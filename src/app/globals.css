@@ -28,6 +28,7 @@
   /* flasherLab mapped tokens */
   --app-bg: oklch(0.2077 0.0398 265.7549);
   --app-panel: oklch(0.2795 0.0368 260.0310);
+  --app-card: oklch(0.2795 0.0368 260.0310);
   --app-panel-subtle: oklch(0.235 0.038 263);
   --app-grid: oklch(0.3717 0.0392 257.2870);
   --app-text: oklch(0.9842 0.0034 247.8575);
@@ -53,12 +54,12 @@
   --secondary: oklch(0.3791 0.1378 265.5222);
   --secondary-foreground: oklch(1.0000 0 0);
   --muted: oklch(0.7848 0.0559 256.1493);
-  --muted-foreground: oklch(0.2290 0.0459 21.2977);
+  --muted-foreground: #64748B;
   --accent: oklch(0.6368 0.2078 25.3313);
   --accent-foreground: oklch(1.0000 0 0);
   --destructive: oklch(0.4437 0.1613 26.8994);
   --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.6050 0.0024 17.2244);
+  --border: oklch(0.85 0.01 260);
   --input: oklch(1.0000 0 0);
   --ring: oklch(0.3791 0.1378 265.5222);
   --sidebar: oklch(0.96 0.008 260);
@@ -66,23 +67,117 @@
   --sidebar-border: oklch(0.7848 0.0559 256.1493);
 
   /* flasherLab mapped tokens */
-  --app-bg: oklch(0.9816 0.0017 247.8390);
-  --app-panel: oklch(1.0000 0 0);
-  --app-panel-subtle: oklch(0.95 0.01 260);
-  --app-grid: oklch(0.7848 0.0559 256.1493);
-  --app-text: oklch(0.2178 0 0);
-  --app-muted: oklch(0.4437 0.1613 26.8994);
-  --app-green: oklch(0.55 0.18 145);
-  --app-cyan: oklch(0.45 0.15 220);
-  --app-orange: oklch(0.6368 0.2078 25.3313);
-  --app-red: oklch(0.4437 0.1613 26.8994);
-  --app-primary: oklch(0.8606 0.1731 91.9357);
-  --app-secondary: oklch(0.3791 0.1378 265.5222);
+  --app-bg: oklch(0.965 0.005 260);
+  --app-panel: #FFFFFF;
+  --app-card: #FFFFFF;
+  --app-panel-subtle: #F1F5F9;
+  --app-grid: #CBD5E1;
+  --app-text: #0F172A;
+  --app-muted: #64748B;
+  --app-green: #16A34A;
+  --app-cyan: #0284C7;
+  --app-orange: #D97706;
+  --app-red: #DC2626;
+  --app-primary: #0284C7;
+  --app-secondary: #16A34A;
+}
+
+/* =====================================================================
+   PALETTE: d3im3r (Imported from microROS Studio)
+   ===================================================================== */
+:root[data-palette="d3im3r"].dark,
+:root.dark[data-palette="d3im3r"],
+[data-theme="dark"][data-palette="d3im3r"] {
+  --background: #0B1727;
+  --foreground: #FFFFFF;
+  --card: #101E30;
+  --border: #35516B;
+
+  --app-bg: #0B1727;
+  --app-panel: #101E30;
+  --app-panel-subtle: #08101C;
+  --app-grid: #35516B;
+  --app-text: #FFFFFF;
+  --app-muted: #A5B4C7;
+  --app-cyan: #22D3EE;
+  --app-green: #4ADE80;
+  --app-orange: #FFAD35;
+  --app-red: #FB7185;
+  --app-primary: #22D3EE;
+  --app-secondary: #4ADE80;
+}
+
+:root[data-palette="d3im3r"]:not(.dark),
+[data-theme="light"][data-palette="d3im3r"] {
+  --background: #F4F7FB;
+  --foreground: #172B45;
+  --card: #FFFFFF;
+  --border: #CBD5E1;
+
+  --app-bg: #F4F7FB;
+  --app-panel: #FFFFFF;
+  --app-panel-subtle: #F1F5F9;
+  --app-grid: #CBD5E1;
+  --app-text: #172B45;
+  --app-muted: #64748B;
+  --app-cyan: #0891B2;
+  --app-green: #16A34A;
+  --app-orange: #D97706;
+  --app-red: #DC4660;
+  --app-primary: #0891B2;
+  --app-secondary: #16A34A;
+}
+
+/* =====================================================================
+   PALETTE: clean-slate (Imported from microROS Studio)
+   ===================================================================== */
+:root[data-palette="clean-slate"].dark,
+:root.dark[data-palette="clean-slate"],
+[data-theme="dark"][data-palette="clean-slate"] {
+  --background: #090d16;
+  --foreground: #f3f4f6;
+  --card: #111827;
+  --border: #1f2937;
+
+  --app-bg: #090d16;
+  --app-panel: #111827;
+  --app-panel-subtle: #0c121e;
+  --app-grid: #1f2937;
+  --app-text: #f3f4f6;
+  --app-muted: #9ca3af;
+  --app-cyan: #38bdf8;
+  --app-green: #34d399;
+  --app-orange: #fb923c;
+  --app-red: #f87171;
+  --app-primary: #38bdf8;
+  --app-secondary: #818cf8;
+}
+
+:root[data-palette="clean-slate"]:not(.dark),
+[data-theme="light"][data-palette="clean-slate"] {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --border: #e2e8f0;
+
+  --app-bg: #f8fafc;
+  --app-panel: #ffffff;
+  --app-panel-subtle: #f1f5f9;
+  --app-grid: #e2e8f0;
+  --app-text: #0f172a;
+  --app-muted: #64748b;
+  --app-cyan: #0284c7;
+  --app-green: #059669;
+  --app-orange: #ea580c;
+  --app-red: #e11d48;
+  --app-primary: #0284c7;
+  --app-secondary: #6366f1;
 }
 
 @theme {
   --color-app-bg: var(--app-bg);
   --color-app-panel: var(--app-panel);
+  --color-app-card: var(--app-card);
   --color-app-panel-subtle: var(--app-panel-subtle);
   --color-app-grid: var(--app-grid);
   --color-app-text: var(--app-text);

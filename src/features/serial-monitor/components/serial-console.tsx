@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Terminal, Trash2, Download, ArrowDown, Send } from "lucide-react";
+import { Terminal, Trash2, Download, ArrowDown, Send, Pause, Play } from "lucide-react";
 import type { SerialLogMessage } from "../types";
 import { useLanguage } from "@/features/language";
 
@@ -13,7 +13,24 @@ interface SerialConsoleProps {
   onToggleAutoScroll: (enabled: boolean) => void;
   containerRef: React.RefObject<HTMLDivElement | null>;
   onSendCommand?: (command: string) => void;
+  baudRate?: number;
+  onBaudRateChange?: (baudRate: number) => void;
+  isPaused?: boolean;
+  onTogglePause?: () => void;
+  isConnected?: boolean;
 }
+
+const SERIAL_BAUDRATES = [
+  { value: 9600, label: "9600 baud" },
+  { value: 19200, label: "19200 baud" },
+  { value: 38400, label: "38400 baud" },
+  { value: 57600, label: "57600 baud" },
+  { value: 74880, label: "74880 baud (ROM)" },
+  { value: 115200, label: "115200 baud (Default)" },
+  { value: 230400, label: "230400 baud" },
+  { value: 460800, label: "460800 baud" },
+  { value: 921600, label: "921600 baud" },
+];
 
 export function SerialConsole({
   logs,
@@ -23,6 +40,11 @@ export function SerialConsole({
   onToggleAutoScroll,
   containerRef,
   onSendCommand,
+  baudRate = 115200,
+  onBaudRateChange,
+  isPaused = false,
+  onTogglePause,
+  isConnected = false,
 }: SerialConsoleProps) {
   const { translate } = useLanguage();
   const [inputCmd, setInputCmd] = useState("");
@@ -49,9 +71,51 @@ export function SerialConsole({
           <span className="text-[11px] text-app-muted font-mono">
             ({logs.length} {translate("lines")})
           </span>
+          {isPaused && (
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-app-orange/20 text-app-orange border border-app-orange/40 animate-pulse">
+              {translate("Paused")}
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {/* Selector de Velocidad en Baudios */}
+          <div className="flex items-center gap-1.5 bg-app-bg px-2.5 py-1 rounded-md border border-app-grid">
+            <span className="text-[11px] text-app-muted font-mono">
+              {translate("Baud:")}
+            </span>
+            <select
+              id="terminal-baudrate-select"
+              value={baudRate}
+              onChange={(e) => onBaudRateChange?.(Number(e.target.value))}
+              className="bg-transparent text-app-cyan font-mono text-xs font-semibold focus:outline-none cursor-pointer pr-1"
+              title={translate("Serial Baudrate")}
+            >
+              {SERIAL_BAUDRATES.map((rate) => (
+                <option key={rate.value} value={rate.value} className="bg-app-panel text-app-text">
+                  {rate.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Botón Pausar / Detener recepción de stream */}
+          <button
+            type="button"
+            onClick={onTogglePause}
+            className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 font-mono text-xs transition cursor-pointer ${
+              isPaused
+                ? "bg-app-orange/20 text-app-orange border border-app-orange/40 font-bold"
+                : "bg-app-bg text-app-muted hover:text-app-text border border-app-grid"
+            }`}
+            title={isPaused ? translate("Resume stream") : translate("Pause stream")}
+          >
+            {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
+            <span className="text-[11px] font-medium">
+              {isPaused ? translate("Resume") : translate("Pause")}
+            </span>
+          </button>
+
           <button
             onClick={() => onToggleAutoScroll(!autoScroll)}
             className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 font-mono text-xs transition cursor-pointer ${
@@ -86,8 +150,23 @@ export function SerialConsole({
       {/* Ventana de Logs */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-auto font-mono text-[11px] leading-5 py-3 space-y-1 select-text bg-app-bg rounded-lg px-3 my-3 border border-app-grid/40"
+        className="flex-1 overflow-y-auto font-mono text-[11px] leading-5 py-3 space-y-1 select-text bg-app-bg rounded-lg px-3 my-3 border border-app-grid/40 relative"
       >
+        {isPaused && (
+          <div className="sticky top-0 z-10 flex items-center justify-between px-3 py-1.5 rounded-md bg-app-orange/15 border border-app-orange/30 text-app-orange text-xs font-mono mb-2 shadow-sm backdrop-blur">
+            <div className="flex items-center gap-2">
+              <Pause className="w-3.5 h-3.5 shrink-0" />
+              <span>{translate("Serial reception paused. Click resume to restore live output.")}</span>
+            </div>
+            <button
+              onClick={onTogglePause}
+              className="underline hover:opacity-80 font-bold ml-2 cursor-pointer text-[11px]"
+            >
+              {translate("Resume")}
+            </button>
+          </div>
+        )}
+
         {logs.length === 0 ? (
           <div className="h-full flex items-center justify-center text-app-muted/60 text-xs">
             {translate("Waiting for connection, bootloader or serial monitor messages...")}

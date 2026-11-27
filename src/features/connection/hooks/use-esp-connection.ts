@@ -267,11 +267,43 @@ export function useEspConnection(onLog?: (msg: string, type?: "stdout" | "system
     setError(null);
   }, []);
 
+  // Cambio dinámico de velocidad en caliente o en frío
+  const changeBaudRate = useCallback(
+    async (newRate: number) => {
+      setBaudRate(newRate);
+      const port = serialPortRef.current;
+      if (!port || state !== "connected") {
+        return;
+      }
+
+      log(`[WebSerial] Conmutando velocidad serie a ${newRate} baud...`, "system");
+      try {
+        await stopReader();
+        try {
+          await port.close();
+        } catch (closeErr) {
+          console.warn("Aviso al cerrar puerto para cambio de baudios:", closeErr);
+        }
+        await port.open({ baudRate: newRate });
+        try {
+          await port.setSignals({ requestToSend: false, dataTerminalReady: false });
+        } catch {}
+        startReader(port);
+        log(`[WebSerial] ✅ Velocidad reconfigurada a ${newRate} baud exitosamente.`, "system");
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        log(`[WebSerial Error] Error al cambiar velocidad a ${newRate} baud: ${msg}`, "error");
+      }
+    },
+    [state, stopReader, startReader, log]
+  );
+
   return {
     state,
     deviceInfo,
     baudRate,
     setBaudRate,
+    changeBaudRate,
     connect,
     disconnect,
     hardwareReset,

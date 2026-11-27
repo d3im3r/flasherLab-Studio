@@ -21,6 +21,7 @@ import type { WebSerialPort } from "@/features/connection/types";
 import { useFlasher } from "../hooks/use-flasher";
 import { formatBytes, toHex } from "@/shared/lib/utils";
 import { useLanguage } from "@/features/language";
+import { FlashConfirmModal } from "./flash-confirm-modal";
 
 interface FlashManagerCardProps {
   isConnected: boolean;
@@ -56,6 +57,8 @@ export function FlashManagerCard({
     error,
     eraseAll,
     setEraseAll,
+    autoReset,
+    setAutoReset,
     flashFiles,
     resetStatus,
   } = useFlasher({
@@ -66,6 +69,7 @@ export function FlashManagerCard({
     onLog,
   });
 
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   // Por defecto el modo Merged (0x0000)
   const [inputAddress, setInputAddress] = useState<string>("0x0000");
 
@@ -259,8 +263,21 @@ export function FlashManagerCard({
               )}
             </div>
 
-            {/* Opción de Borrado Previo */}
-            <div className="pt-2">
+            {/* Opciones de Flasheo: Auto-Reset y Borrado Previo */}
+            <div className="pt-2 space-y-2">
+              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-app-muted hover:text-app-text select-none">
+                <input
+                  type="checkbox"
+                  checked={autoReset}
+                  onChange={(e) => setAutoReset(e.target.checked)}
+                  disabled={isFlashing}
+                  className="rounded border-app-grid text-app-cyan focus:ring-0 bg-app-bg cursor-pointer"
+                />
+                <span className="font-medium text-app-text">
+                  {translate("Automatic Hardware Reset after flashing (RTS/DTR pulse)")}
+                </span>
+              </label>
+
               <label className="flex items-center gap-2.5 cursor-pointer text-xs text-app-muted hover:text-app-text select-none">
                 <input
                   type="checkbox"
@@ -319,6 +336,14 @@ export function FlashManagerCard({
                 <span className="text-app-cyan font-bold">{formatBytes(totalBytes)}</span>
               </div>
               <div className="flex justify-between items-center">
+                <span>{translate("Auto-Reset:")}</span>
+                <span className="text-app-cyan font-semibold">
+                  {autoReset
+                    ? translate("Enabled (Auto-boot)")
+                    : translate("Disabled (Stay in bootloader)")}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
                 <span>{translate("Pre-erase:")}</span>
                 <span className="text-app-primary font-semibold">
                   {eraseAll ? translate("Enabled (Clean Flash)") : translate("Disabled")}
@@ -370,10 +395,10 @@ export function FlashManagerCard({
           <div className="space-y-2 pt-2">
             <button
               type="button"
-              onClick={() => flashFiles(files)}
-              disabled={!isConnected || files.length === 0 || isFlashing}
+              onClick={() => setIsConfirmOpen(true)}
+              disabled={files.length === 0 || isFlashing}
               className={`w-full py-3 px-4 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 transition cursor-pointer shadow-md disabled:opacity-40 disabled:cursor-not-allowed ${
-                !isConnected || files.length === 0 || isFlashing
+                files.length === 0 || isFlashing
                   ? "bg-app-bg border-2 border-app-grid text-app-muted cursor-not-allowed"
                   : "bg-app-orange hover:bg-app-orange/90 text-slate-950 font-bold"
               }`}
@@ -390,15 +415,15 @@ export function FlashManagerCard({
               </div>
               <span
                 className={`text-[10px] font-normal font-mono ${
-                  !isConnected || files.length === 0 || isFlashing
+                  files.length === 0 || isFlashing
                     ? "text-app-muted"
                     : "text-slate-900"
                 }`}
               >
-                {!isConnected
-                  ? translate("Connect the ESP32 in Card 1 first")
-                  : files.length === 0
+                {files.length === 0
                   ? translate("Load a firmware file to enable")
+                  : !isConnected
+                  ? translate("Review flash parameters & connect ESP32")
                   : translate("Flashes the firmware into Flash memory via USB cable")}
               </span>
             </button>
@@ -423,6 +448,23 @@ export function FlashManagerCard({
         <span>{translate("esptool-js WebAssembly Engine · SPI Flash Memory Writing")}</span>
         <span className="text-app-orange font-semibold">{translate("100% Plug & Play")}</span>
       </div>
+
+      {/* Modal de Confirmación Previo al Flasheo */}
+      <FlashConfirmModal
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={() => {
+          setIsConfirmOpen(false);
+          flashFiles(files);
+        }}
+        files={files}
+        baudRate={baudRate}
+        isConnected={isConnected}
+        eraseAll={eraseAll}
+        onToggleEraseAll={setEraseAll}
+        autoReset={autoReset}
+        onToggleAutoReset={setAutoReset}
+      />
     </div>
   );
 }

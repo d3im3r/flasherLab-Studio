@@ -33,6 +33,7 @@ interface DeviceConnectCardProps {
 }
 
 const COMMON_BAUDRATES = [
+  { rate: 9600, label: "9600 baud", descKey: "Standard low speed & sensors" },
   { rate: 115200, label: "115200 baud", descKey: "Standard & safe speed" },
   { rate: 230400, label: "230400 baud", descKey: "Stable intermediate" },
   { rate: 460800, label: "460800 baud", descKey: "Recommended by esptool" },

@@ -9,9 +9,11 @@ import { SerialConsole, useSerialMonitor } from "@/features/serial-monitor";
 import { OtaCard } from "@/features/ota-update";
 import { FirmwareCatalogCard } from "@/features/firmware-catalog";
 import { FactoryResetCard } from "@/features/factory-reset";
+import { CloudCompileCard } from "@/features/cloud-compiler";
 import { AppSidebar, type AppNavTab } from "@/shared/components/app-sidebar";
 import { useLanguage } from "@/features/language";
-import { AlertTriangle, Globe, Terminal, Sparkles, Usb, Wifi, RotateCcw, LayoutGrid } from "lucide-react";
+import { ProtectedStudio, type AuthUser } from "@/features/auth";
+import { AlertTriangle, Globe, Terminal, Sparkles, Usb, Wifi, RotateCcw, LayoutGrid, Cloud } from "lucide-react";
 
 const emptySubscribe = () => () => {};
 function getWebSerialSupported(): boolean {
@@ -22,6 +24,22 @@ function getServerSerialSupported(): boolean {
 }
 
 export default function FlasherLabPage() {
+  return (
+    <ProtectedStudio>
+      {({ user, signOutUser }) => (
+        <FlasherLabContent user={user} onSignOut={signOutUser} />
+      )}
+    </ProtectedStudio>
+  );
+}
+
+function FlasherLabContent({
+  user,
+  onSignOut,
+}: {
+  user: AuthUser;
+  onSignOut: () => void;
+}) {
   const { translate } = useLanguage();
   const isSupportedBrowser = useSyncExternalStore(emptySubscribe, getWebSerialSupported, getServerSerialSupported);
   const [files, setFiles] = useState<FlashFileEntry[]>([]);
@@ -34,7 +52,7 @@ export default function FlasherLabPage() {
     if (typeof window !== "undefined") {
       const getTabFromHash = () => {
         const hash = window.location.hash.replace("#", "") as AppNavTab;
-        if (["flasher", "ota", "catalog", "reset", "all"].includes(hash)) {
+        if (["flasher", "ota", "catalog", "compiler", "reset", "all"].includes(hash)) {
           setActiveTab(hash);
         }
       };
@@ -60,6 +78,8 @@ export default function FlasherLabPage() {
     exportLogs,
     autoScroll,
     setAutoScroll,
+    isPaused,
+    togglePause,
     logContainerRef,
   } = useSerialMonitor();
 
@@ -69,6 +89,7 @@ export default function FlasherLabPage() {
     deviceInfo,
     baudRate,
     setBaudRate,
+    changeBaudRate,
     connect,
     disconnect,
     hardwareReset,
@@ -134,7 +155,7 @@ export default function FlasherLabPage() {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-app-bg text-app-text flex flex-col font-sans transition-colors duration-200">
-      <Header />
+      <Header user={user} onSignOut={onSignOut} />
 
       {/* Contenedor Principal: Sidebar Aside + Área de Contenido */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
@@ -172,6 +193,7 @@ export default function FlasherLabPage() {
                 {activeTab === "flasher" && <Usb className="w-5 h-5 text-app-cyan" />}
                 {activeTab === "ota" && <Wifi className="w-5 h-5 text-app-green" />}
                 {activeTab === "catalog" && <Sparkles className="w-5 h-5 text-app-orange" />}
+                {activeTab === "compiler" && <Cloud className="w-5 h-5 text-app-orange" />}
                 {activeTab === "reset" && <RotateCcw className="w-5 h-5 text-app-red" />}
                 {activeTab === "all" && <LayoutGrid className="w-5 h-5 text-app-cyan" />}
 
@@ -180,6 +202,7 @@ export default function FlasherLabPage() {
                     {activeTab === "flasher" && translate("Web Serial USB Flasher")}
                     {activeTab === "ota" && translate("Wireless OTA Updates")}
                     {activeTab === "catalog" && translate("Firmware Generator & Catalog")}
+                    {activeTab === "compiler" && translate("Online Cloud Compiler")}
                     {activeTab === "reset" && translate("NVS Cleaner & Factory Reset")}
                     {activeTab === "all" && translate("All-in-One Panel (Full View)")}
                   </h1>
@@ -187,6 +210,7 @@ export default function FlasherLabPage() {
                     {activeTab === "flasher" && translate("Direct USB link, baudrate sync and flashing with esptool-js.")}
                     {activeTab === "ota" && translate("Update your ESP32 firmware over Wi-Fi without cables or disconnects.")}
                     {activeTab === "catalog" && translate("Precompiled firmwares ready for Denky32, ESP32-S3 Touch LCD and more.")}
+                    {activeTab === "compiler" && translate("Edit main.cpp & platformio.ini and build firmwares online with GitHub Actions.")}
                     {activeTab === "reset" && translate("Format entire flash memory or clean NVS partitions for board rescue.")}
                     {activeTab === "all" && translate("Expanded view with all interactive modules on screen.")}
                   </p>
@@ -276,7 +300,18 @@ export default function FlasherLabPage() {
               </div>
             )}
 
-            {/* Módulo 4: Restaurador NVS (Tarjeta 5 en ancho completo) */}
+            {/* Módulo 4: Compilador Online (GitHub Actions + PlatformIO) */}
+            {activeTab === "compiler" && (
+              <div className="w-full animate-fadeIn">
+                <CloudCompileCard
+                  onLoadBinaryToFlasher={handleAddFile}
+                  onLoadBinaryToOta={setOtaFile}
+                  onLog={(msg, type) => addLog(msg, type || "system")}
+                />
+              </div>
+            )}
+
+            {/* Módulo 5: Restaurador NVS (Tarjeta 5 en ancho completo) */}
             {activeTab === "reset" && (
               <div className="w-full animate-fadeIn">
                 <FactoryResetCard
@@ -307,6 +342,12 @@ export default function FlasherLabPage() {
                   onLog={(msg) => addLog(msg, "system")}
                 />
 
+                <CloudCompileCard
+                  onLoadBinaryToFlasher={handleAddFile}
+                  onLoadBinaryToOta={setOtaFile}
+                  onLog={(msg, type) => addLog(msg, type || "system")}
+                />
+
                 <FactoryResetCard
                   isConnected={connState === "connected"}
                   getPort={() => serialPortRef.current}
@@ -332,6 +373,11 @@ export default function FlasherLabPage() {
                 onToggleAutoScroll={setAutoScroll}
                 containerRef={logContainerRef}
                 onSendCommand={sendSerialCommand}
+                baudRate={baudRate}
+                onBaudRateChange={changeBaudRate}
+                isPaused={isPaused}
+                onTogglePause={togglePause}
+                isConnected={connState === "connected"}
               />
             </div>
           )}

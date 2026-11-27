@@ -3,14 +3,22 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import type { SerialLogMessage, SerialMonitorState } from "../types";
 
-export function useSerialMonitor(maxLines = 1000) {
+export function useSerialMonitor(maxLines = 500) {
   const [logs, setLogs] = useState<SerialLogMessage[]>([]);
   const [monitorState, setMonitorState] = useState<SerialMonitorState>("closed");
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const isPausedRef = useRef<boolean>(false);
+  isPausedRef.current = isPaused;
   const logContainerRef = useRef<HTMLDivElement>(null);
 
   const addLog = useCallback(
     (text: string, type: SerialLogMessage["type"] = "stdout") => {
+      // Si la recepción está pausada, descartar mensajes regulares del microcontrolador para evitar saturar el DOM
+      if (isPausedRef.current && type === "stdout") {
+        return;
+      }
+
       const now = new Date();
       const timeStr = now.toTimeString().split(" ")[0] + "." + String(now.getMilliseconds()).padStart(3, "0");
       const newEntry: SerialLogMessage = {
@@ -30,6 +38,10 @@ export function useSerialMonitor(maxLines = 1000) {
     },
     [maxLines]
   );
+
+  const togglePause = useCallback(() => {
+    setIsPaused((prev) => !prev);
+  }, []);
 
   const clearLogs = useCallback(() => {
     setLogs([]);
@@ -59,6 +71,9 @@ export function useSerialMonitor(maxLines = 1000) {
     exportLogs,
     autoScroll,
     setAutoScroll,
+    isPaused,
+    setIsPaused,
+    togglePause,
     logContainerRef,
     monitorState,
     setMonitorState,

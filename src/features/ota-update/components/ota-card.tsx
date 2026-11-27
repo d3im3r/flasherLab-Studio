@@ -23,6 +23,7 @@ import {
 import { useOta } from "../hooks/use-ota";
 import { formatBytes } from "@/shared/lib/utils";
 import { useLanguage } from "@/features/language";
+import { OtaConfirmModal } from "./ota-confirm-modal";
 
 interface OtaCardProps {
   onLog: (msg: string, type?: "stdout" | "system" | "error") => void;
@@ -96,6 +97,7 @@ export function OtaCard({
   const [showCodeGuide, setShowCodeGuide] = useState(false);
   const [copied, setCopied] = useState(false);
   const [localFile, setLocalFile] = useState<File | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [pingStatus, setPingStatus] = useState<
     "idle" | "checking" | "online" | "offline"
   >("idle");
@@ -116,7 +118,7 @@ export function OtaCard({
 
   const handleStartOta = async () => {
     if (!currentFile) return;
-    await uploadOta(ip, currentFile, endpoint, useProxy);
+    setIsConfirmOpen(true);
   };
 
   const handleCopyCode = async () => {
@@ -479,6 +481,22 @@ export function OtaCard({
         <span>{translate("OTA HTTP /update Protocol · Direct Wi-Fi Flashing")}</span>
         <span className="text-app-green font-semibold">100% Plug & Play</span>
       </div>
+
+      {/* Modal de Confirmación Previo a OTA */}
+      <OtaConfirmModal
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={() => {
+          setIsConfirmOpen(false);
+          if (currentFile) {
+            uploadOta(ip, currentFile, endpoint, useProxy);
+          }
+        }}
+        ip={ip}
+        endpoint={endpoint}
+        file={currentFile}
+        useProxy={useProxy}
+      />
     </div>
   );
 }

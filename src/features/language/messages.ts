@@ -35,6 +35,8 @@ export const spanishTranslations: Record<string, string> = {
   "Switch to light theme": "Cambiar a tema claro",
   "Switch to Spanish": "Cambiar a español",
   "Switch to English": "Cambiar a inglés",
+  "Color theme": "Tema de color",
+  "Theme palette": "Paleta de color",
   "Base project": "Proyecto base",
   "Admin panel": "Panel de administración",
   "Sign out": "Cerrar sesión",
@@ -60,6 +62,7 @@ export const spanishTranslations: Record<string, string> = {
   "1. Web Serial USB Connection": "1. Conexión Web Serial USB",
   "Direct USB link to the ESP32 ROM bootloader from your browser": "Enlace USB directo con el bootloader ROM del ESP32 desde tu navegador",
   "Flashing Speed (Serial Baudrate):": "Velocidad de Flasheo (Baudrate Serial):",
+  "Standard low speed & sensors": "Baja velocidad estándar & sensores",
   "Standard & safe speed": "Velocidad estándar y segura",
   "Stable intermediate": "Intermedio estable",
   "Recommended by esptool": "Velocidad recomendada por esptool",
@@ -100,6 +103,7 @@ export const spanishTranslations: Record<string, string> = {
   "Erase all Flash memory before writing": "Borrar toda la memoria Flash antes de grabar",
   "recommended for unified image": "recomendado para firmware unificado",
   "Erase all Flash memory before writing (Erase All recommended for unified image)": "Borrar toda la memoria Flash antes de grabar (Erase All recomendado para firmware unificado)",
+  "Automatic Hardware Reset after flashing (RTS/DTR pulse)": "Reinicio de Hardware Automático tras flasheo (pulso RTS/DTR)",
   "Merged (0x0000) mode contains Bootloader + Partitions + App in a single image for 100% reliable flashing.": "El modo Merged (0x0000) contiene Bootloader + Partitions + App en una única imagen para flasheo 100% confiable.",
   "Flashing Panel": "Panel de Flasheo",
   "USB Port:": "Puerto USB:",
@@ -111,6 +115,9 @@ export const spanishTranslations: Record<string, string> = {
   "Pre-erase:": "Borrado Previo:",
   "Enabled (Clean Flash)": "Activado (Flash Limpia)",
   "Disabled": "Desactivado",
+  "Auto-Reset:": "Auto-Reset:",
+  "Enabled (Auto-boot)": "Habilitado (Auto-arranque)",
+  "Disabled (Stay in bootloader)": "Deshabilitado (Permanecer en bootloader)",
   "Write Baudrate:": "Baudrate Grabación:",
   "Start Web Serial Flashing": "Iniciar Flasheo Web Serial",
   "🔥 Iniciar Flasheo Web Serial": "🔥 Iniciar Flasheo Web Serial",
@@ -133,6 +140,33 @@ export const spanishTranslations: Record<string, string> = {
   "Remove from list": "Eliminar de la lista",
   "esptool-js WebAssembly Engine · SPI Flash Memory Writing": "Motor esptool-js WebAssembly · Grabación en memoria Flash SPI",
   "100% Plug & Play": "100% Plug & Play",
+
+  // Flasher Pre-Confirm Modal
+  "Confirm USB Flash Operation": "Confirmar Operación de Flasheo USB",
+  "Review parameters and files before writing to flash memory": "Revisa los parámetros y archivos antes de escribir en la memoria flash",
+  "Target Port / Link:": "Puerto / Enlace Destino:",
+  "Automatic Hardware Reset (RTS/DTR Pulse)": "Reinicio de Hardware Automático (Pulso RTS/DTR)",
+  "Pulses EN pin after flash completion to boot the firmware immediately.": "Envía un pulso al pin EN tras grabar para arrancar el firmware de inmediato.",
+  "Erase All Flash Sectors Prior to Writing": "Borrado Completo de Flash Antes de Grabar",
+  "Wipes entire flash memory before writing. Recommended for Merged (0x0000) images.": "Limpia toda la memoria flash antes de escribir. Recomendado para imágenes unificadas Merged (0x0000).",
+  "Binary Files to Flash": "Archivos Binarios a Flashear",
+  "Address Offset": "Dirección Offset",
+  "Warning! This operation writes directly to the ESP32 SPI Flash memory at the specified address offsets. Do not unplug the USB cable during the flashing process.": "¡Atención! Esta operación sobreescribirá la memoria Flash SPI del ESP32 en las direcciones indicadas. No desconectes el cable USB durante el proceso de grabación.",
+  "Confirm & Start Flashing": "Confirmar y Flashear Ahora",
+  "Review flash parameters & connect ESP32": "Revisar parámetros y conectar ESP32",
+  "Connect ESP32 in Card 1": "Conectar ESP32 en Tarjeta 1",
+  "Cancel": "Cancelar",
+
+  // OTA Pre-Confirm Modal
+  "Confirm Wireless OTA Update": "Confirmar Actualización OTA Inalámbrica",
+  "Review network target and binary file before Wi-Fi transmission": "Revisa el destino de red y el archivo de firmware a enviar vía Wi-Fi",
+  "Target URL:": "URL Destino:",
+  "Target Host IP:": "IP Destino:",
+  "OTA Update Endpoint:": "Endpoint OTA:",
+  "Enabled (via internal proxy)": "Habilitado (vía proxy interno)",
+  "Firmware Binary:": "Binario de Firmware:",
+  "The binary will be transmitted via HTTP POST to the ESP32. Maintain stable Wi-Fi coverage and power supply. Upon completion, the ESP32 will automatically reboot into the new firmware.": "El binario será transmitido vía HTTP POST hacia el ESP32. Mantén la alimentación y cobertura Wi-Fi estables durante la carga. Tras finalizar, el ESP32 se reiniciará automáticamente con el nuevo firmware.",
+  "Confirm & Start OTA Update": "Confirmar y Actualizar OTA",
 
   // Card 3: OTA Updates
   "3. Wireless OTA Updates": "3. Actualizaciones Inalámbricas OTA",
@@ -212,6 +246,43 @@ export const spanishTranslations: Record<string, string> = {
   "Dual Flasher: USB Serial (esptool-js) or Wi-Fi OTA": "Dual Flasheador: USB Serial o Wi-Fi OTA",
   "Dual Flasher: USB Serial or Wi-Fi OTA": "Dual Flasheador: USB Serial o Wi-Fi OTA",
 
+  // Card 5: Online Cloud Compiler
+  "5. Online Cloud Compiler": "5. Compilador en la Nube",
+  "Online Compiler": "Compilador Online",
+  "Compiler": "Compilador",
+  "Cloud builds with GitHub Actions": "Compilaciones en la nube con GitHub Actions",
+  "Online Cloud Compiler": "Compilador en la Nube",
+  "Edit main.cpp & platformio.ini and build firmwares online with GitHub Actions.": "Modifica main.cpp y platformio.ini y compila firmwares online con GitHub Actions.",
+  "Build ESP32 firmwares online from source code without installing Python or PlatformIO locally.": "Compila firmwares para ESP32 desde código fuente sin necesidad de instalar Python ni PlatformIO localmente.",
+  "GitHub Actions Config": "Configurar GitHub Actions",
+  "GitHub Repository & Token Settings": "Ajustes de Repositorio y Token de GitHub",
+  "Optional · Uses default runners if blank": "Opcional · Usa runners por defecto si se deja en blanco",
+  "GitHub Repository (owner/repo):": "Repositorio de GitHub (owner/repo):",
+  "Personal Access Token (PAT):": "Token de Acceso Personal (PAT):",
+  "Requires permissions: 'repo' and 'actions:write' to trigger workflows.": "Requiere permisos: 'repo' y 'actions:write' para disparar workflows.",
+  "Save Settings": "Guardar Ajustes",
+  "Select Project Architecture & Template:": "Selecciona Arquitectura & Template del Proyecto:",
+  "Full ROS 2 Humble node with Wi-Fi transports, flasherLab-Setup captive portal, and Web OTA /update server.": "Nodo completo ROS 2 Humble con transporte Wi-Fi, portal cautivo flasherLab-Setup y servidor web OTA /update.",
+  "General Arduino project with built-in Wi-Fi and Web OTA /update server for wireless updates, without micro-ROS overhead.": "Proyecto general de Arduino con conectividad Wi-Fi y servidor OTA /update integrado para actualizaciones remotas sin cables, sin la sobrecarga de micro-ROS.",
+  "Target Microcontroller / Board:": "Microcontrolador / Placa Destino:",
+  "Copy file content": "Copiar contenido del archivo",
+  "Reset current file to default template": "Restaurar archivo al template por defecto",
+  "Reset Template": "Restaurar Template",
+  "Dispatching GitHub Actions Workflow...": "Despachando Workflow en GitHub Actions...",
+  "Compiling Firmware in GitHub Actions Runner...": "Compilando Firmware en Runner de GitHub Actions...",
+  "Compile Online with GitHub Actions": "Compilar Online con GitHub Actions",
+  "Executes PlatformIO 'pio run' in cloud runners and builds firmware.bin + merged.bin": "Ejecuta PlatformIO 'pio run' en runners cloud y genera firmware.bin + merged.bin",
+  "Compilation Logs & GitHub Output": "Registros de Compilación & Salida de GitHub",
+  "View on GitHub Actions": "Ver en GitHub Actions",
+  "Firmware Compiled Successfully!": "¡Firmware Compilado con Éxito!",
+  "Your binaries are ready. You can load them directly into the USB Flasher, the Wireless OTA Updater, or download them to your device.": "Tus binarios están listos. Puedes cargarlos directamente en el Flasheador USB, en el Actualizador OTA Wi-Fi o descargarlos a tu equipo.",
+  "Load into USB Flasher": "Cargar en Flasheador USB",
+  "Load into OTA Updater": "Cargar en Actualizador OTA",
+  "Download Merged (.bin)": "Descargar Merged (.bin)",
+  "Download App (.bin)": "Descargar App (.bin)",
+  "PlatformIO Core Engine · GitHub Actions workflow_dispatch": "Motor PlatformIO Core · GitHub Actions workflow_dispatch",
+  "100% Cloud Native": "100% Cloud Native",
+
   // Card 5: NVS Restorer & Factory Reset
   "5. NVS Cleaner & Factory Reset": "5. Limpiador NVS & Restaurador de Fábrica",
   "Format NVS partitions and restore microcontroller to pristine factory state": "Formatea particiones NVS y restaura el microcontrolador a su estado virgen de fábrica",
@@ -243,7 +314,58 @@ export const spanishTranslations: Record<string, string> = {
   "Waiting for connection, bootloader or serial monitor messages...": "Esperando mensajes de conexión, bootloader o monitor serie...",
   "Send command or serial message (e.g. status, help, ping)...": "Enviar comando o mensaje serie (ej: status, help, ping)...",
   "Send Command (CR+LF)": "Enviar Comando (CR+LF)",
-  "Send": "Enviar"
+  "Send": "Enviar",
+  "Baud:": "Baudios:",
+  "Serial Baudrate": "Velocidad en Baudios",
+  "Pause stream": "Pausar flujo",
+  "Resume stream": "Reanudar flujo",
+  "Pause": "Pausar",
+  "Resume": "Reanudar",
+  "Paused": "Pausado",
+  "Pause reception": "Pausar recepción",
+  "Resume reception": "Reanudar recepción",
+  "Serial reception paused. Click resume to restore live output.": "Recepción serie pausada. Haz clic en reanudar para restaurar la salida en vivo.",
+
+  // Auth & Admin Dialog
+  "User management": "Gestión de usuarios",
+  "Administrator": "Administrador",
+  "Refresh": "Actualizar",
+  "Close admin panel": "Cerrar panel de administración",
+  "Search users...": "Buscar usuarios...",
+  "Registered users": "Usuarios registrados",
+  "No users found": "No se encontraron usuarios",
+  "Pending approval": "Pendiente de aprobación",
+  "Approved": "Aprobado",
+  "Approve access": "Aprobar acceso",
+  "Revoke access": "Revocar acceso",
+  "Loading...": "Cargando...",
+  "Authentication": "Autenticación",
+  "Authentication mode": "Modo de autenticación",
+  "Access flasherLab Studio": "Acceder a flasherLab Studio",
+  "Sign in to flash, test and manage ESP32 firmwares.": "Inicia sesión para flashear, probar y gestionar firmwares ESP32.",
+  "Sign in": "Iniciar sesión",
+  "Create account": "Crear cuenta",
+  "Full name": "Nombre completo",
+  "Email": "Correo electrónico",
+  "Password": "Contraseña",
+  "Minimum 8 characters": "Mínimo 8 caracteres",
+  "Authenticating…": "Autenticando…",
+  "Continue with Google": "Continuar con Google",
+  "Quick Admin Login": "Acceso Rápido Administrador",
+  "ESP32 Developer": "Desarrollador ESP32",
+  "Failed to load users": "Error al cargar usuarios",
+  "Failed to fetch user list from server": "Error al obtener lista de usuarios del servidor",
+  "Failed to approve user": "Error al aprobar usuario",
+  "Failed to revoke user access": "Error al revocar acceso al usuario",
+  "Could not create account. Verify your details.": "No se pudo crear la cuenta. Verifica tus datos.",
+  "Invalid email or password.": "Correo o contraseña inválidos.",
+  "Authentication request failed. Check your connection.": "La solicitud de autenticación falló. Verifica tu conexión.",
+  "Google sign-in is not configured on this server.": "El inicio de sesión con Google no está configurado en este servidor.",
+  "Loading flasherLab Studio…": "Cargando flasherLab Studio…",
+  "Your account is pending administrator approval. Please contact the administrator.": "Tu cuenta está pendiente de aprobación por el administrador. Por favor contacta al administrador.",
+  "Registration successful! Your account is pending administrator approval before you can access.": "¡Registro exitoso! Tu cuenta está pendiente de aprobación por el administrador antes de poder acceder.",
+  "or": "o",
+  "You": "Tú"
 };
 
 // Inverse dictionary (Spanish -> English) for transparent bidirectional translation
@@ -275,17 +397,26 @@ export function translateText(text: string, language: Language): string {
   const trimmed = text.trim();
 
   if (language === "en") {
-    // If exact match in Spanish -> English dictionary
+    // English is the default codebase language. If it's already English, return as is.
+    if (spanishTranslations[trimmed]) {
+      return text;
+    }
+    // If a Spanish string was passed, look up in reverse dictionary
     if (englishTranslations[trimmed]) {
       return text.replace(trimmed, englishTranslations[trimmed]);
     }
-    // Sub-phrase replacement if necessary
-    return text.replace(enRegex, (match) => englishTranslations[match] || match);
+    return text;
   }
 
   // Language is "es"
   if (spanishTranslations[trimmed]) {
     return text.replace(trimmed, spanishTranslations[trimmed]);
   }
-  return text.replace(esRegex, (match) => spanishTranslations[match] || match);
+
+  // Only replace whole words or exact phrases if not matched exactly
+  if (englishTranslations[trimmed]) {
+    return text; // It's already Spanish!
+  }
+
+  return text;
 }

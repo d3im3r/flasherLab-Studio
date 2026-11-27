@@ -11,9 +11,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Cpu,
+  Code2,
 } from "lucide-react";
 
-export type AppNavTab = "flasher" | "ota" | "catalog" | "reset" | "all";
+export type AppNavTab = "flasher" | "ota" | "catalog" | "compiler" | "reset" | "all";
 
 interface AppSidebarProps {
   activeTab: AppNavTab;
@@ -65,6 +66,13 @@ export function AppSidebar({
       description: translate("Firmwares ready in 1 click"),
       icon: Sparkles,
       highlight: true,
+    },
+    {
+      id: "compiler" as AppNavTab,
+      label: translate("Online Compiler"),
+      shortLabel: translate("Compiler"),
+      description: translate("Cloud builds with GitHub Actions"),
+      icon: Code2,
     },
     {
       id: "reset" as AppNavTab,

@@ -1,25 +1,48 @@
 "use client";
 
 import Image from "next/image";
-import { useTheme } from "../hooks/use-theme";
+import { useState } from "react";
+import { useTheme, PALETTES, type Palette } from "../hooks/use-theme";
 import { useLanguage, LanguageToggle } from "@/features/language";
 import {
   Cpu,
   Sun,
   Moon,
   CircleHelp,
-  GitBranch,
-  ArrowUpRight,
-  Users,
-  LogOut,
   Layers3,
   ChevronRight,
 } from "lucide-react";
+import { UserSessionControl, type AuthUser, useSession, signOut } from "@/features/auth";
+import { HelpDialog } from "@/features/help";
 
-export function Header() {
-  const { theme, toggleTheme, mounted } = useTheme();
+export function Header({
+  user: propUser,
+  onSignOut: propSignOut,
+}: {
+  user?: AuthUser;
+  onSignOut?: () => void;
+} = {}) {
+  const { theme, toggleTheme, palette, setPalette, mounted } = useTheme();
   const { translate } = useLanguage();
   const isLight = mounted && theme === "light";
+  const { data: session } = useSession();
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  const currentUser: AuthUser = propUser || (session?.user ? {
+    id: session.user.id,
+    name: session.user.name || session.user.email,
+    email: session.user.email,
+    role: (session.user as unknown as { role?: string }).role,
+  } : {
+    id: "admin-default",
+    name: "Deimer Miranda",
+    email: "d3im3r@gmail.com",
+    role: "admin",
+  });
+
+  const handleSignOut = propSignOut || (() => {
+    void signOut();
+  });
 
   return (
     <div className="border-b border-app-grid/60 bg-app-panel sticky top-0 z-50 transition-colors duration-200">
@@ -74,13 +97,19 @@ export function Header() {
           {/* Selector de Idioma (con toggle dinámico EN / ES) */}
           <LanguageToggle />
 
-          {/* Selector de Perfil / Workspace */}
+          {/* Selector de Paleta / Tema (microROS Studio Palettes) */}
           <select
             className="hidden sm:inline-block h-8 rounded-lg border border-app-grid bg-app-panel px-2.5 text-xs text-app-text font-mono focus:border-app-cyan focus:outline-none cursor-pointer"
-            defaultValue="d3im3r"
-            aria-label={translate("Workspace")}
+            value={palette}
+            onChange={(e) => setPalette(e.target.value as Palette)}
+            aria-label={translate("Color theme")}
+            title={translate("Color theme")}
           >
-            <option value="d3im3r">d3im3r</option>
+            {PALETTES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
           </select>
 
           {/* Selector de Tema Claro / Oscuro (Icono Sol / Luna) */}
@@ -98,9 +127,10 @@ export function Header() {
             )}
           </button>
 
-          {/* Botón de Ayuda */}
+          {/* Botón de Ayuda & Documentación */}
           <button
             type="button"
+            onClick={() => setHelpOpen(true)}
             className="hidden sm:flex size-8 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg items-center justify-center text-app-muted hover:text-app-text transition shadow-sm cursor-pointer"
             title={translate("Help")}
             aria-label={translate("Help")}
@@ -108,44 +138,13 @@ export function Header() {
             <CircleHelp className="w-4 h-4" />
           </button>
 
-          {/* Botón Base Project */}
-          <a
-            href="https://github.com/d3im3r/microROS-Studio"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden md:flex items-center gap-1.5 h-8 px-3 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg text-xs font-medium text-app-text transition shadow-sm"
-            title={translate("Base project")}
-          >
-            <GitBranch className="w-3.5 h-3.5 text-app-cyan" />
-            <span>{translate("Base project")}</span>
-            <ArrowUpRight className="w-3 h-3 text-app-muted" />
-          </a>
-
-          {/* Botón Admin Panel */}
-          <button
-            type="button"
-            className="flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-lg border border-app-cyan/40 bg-app-cyan/10 hover:bg-app-cyan/20 text-xs font-medium text-app-cyan transition shadow-sm cursor-pointer"
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">{translate("Admin panel")}</span>
-          </button>
-
-          {/* Nombre de usuario */}
-          <span className="text-xs text-app-muted font-medium hidden xl:inline pl-1">
-            Deimer Miranda
-          </span>
-
-          {/* Botón Salir */}
-          <button
-            type="button"
-            className="hidden sm:flex size-8 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg items-center justify-center text-app-muted hover:text-app-red transition shadow-sm cursor-pointer"
-            title={translate("Sign out")}
-            aria-label={translate("Sign out")}
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+          {/* Control de Sesión y Panel de Administración */}
+          <UserSessionControl user={currentUser} onSignOut={handleSignOut} />
         </nav>
       </header>
+
+      {/* Diálogo de Ayuda y Documentación */}
+      <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {/* Barra de Migas de Pan (Breadcrumb sub-header) */}
       <div className="flex items-center gap-2 border-t border-app-grid/40 bg-app-panel/40 px-4 sm:px-6 py-2 text-[10px] font-mono text-app-muted uppercase tracking-wider">

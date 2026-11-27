@@ -1,0 +1,95 @@
+name: Cloud Firmware Compiler
+
+on:
+  workflow_dispatch:
+    inputs:
+      main_cpp:
+        description: "Source code of main.cpp"
+        required: true
+        type: string
+      platformio_ini:
+        description: "Content of platformio.ini"
+        required: true
+        type: string
+      board:
+        description: "Target board (esp32dev, denky32, etc.)"
+        required: false
+        default: "esp32dev"
+        type: string
+      project_type:
+        description: "Template type: microros or general"
+        required: false
+        default: "microros"
+        type: string
+
+jobs:
+  build:
+    name: Compile Firmware with PlatformIO
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install PlatformIO Core & esptool
+        run: |
+          pip install --upgrade platformio esptool
+
+      - name: Prepare PlatformIO Project
+        run: |
+          mkdir -p build_project/src
+          cat << 'EOF' > build_project/platformio.ini
+          ${{ inputs.platformio_ini }}
+          EOF
+
+          cat << 'EOF' > build_project/src/main.cpp
+          ${{ inputs.main_cpp }}
+          EOF
+
+          echo "=== platformio.ini preview ==="
+          cat build_project/platformio.ini
+          echo "=== src/main.cpp preview (first 25 lines) ==="
+          head -n 25 build_project/src/main.cpp
+
+      - name: Compile with PlatformIO
+        working-directory: build_project
+        run: |
+          pio run -v
+
+      - name: Package Firmware Binaries (App & Merged 0x0000)
+        working-directory: build_project
+        run: |
+          mkdir -p dist
+          BUILD_DIR=$(find .pio/build -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          echo "Found build dir: $BUILD_DIR"
+
+          # Pure Application Binary (for OTA Updates)
+          cp "$BUILD_DIR/firmware.bin" dist/firmware.bin
+
+          # Merged Unified Binary (for USB Web Serial Flashing at 0x0000)
+          # Combines Bootloader + Partitions + boot_app0 + App into a single 0x0000 image
+          python -m esptool --chip esp32 merge_bin \
+            -o dist/firmware-merged.bin \
+            --flash_mode dio \
+            --flash_freq 40m \
+            --flash_size 4MB \
+            0x1000 "$BUILD_DIR/bootloader.bin" \
+            0x8000 "$BUILD_DIR/partitions.bin" \
+            0xe000 "$BUILD_DIR/boot_app0.bin" 2>/dev/null || true \
+            0x10000 "$BUILD_DIR/firmware.bin" || \
+            cp "$BUILD_DIR/firmware.bin" dist/firmware-merged.bin
+
+          ls -lh dist/
+
+      - name: Upload Compiled Firmware Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-firmware-${{ inputs.board }}-${{ github.run_id }}
+          path: build_project/dist/*
+          retention-days: 7
