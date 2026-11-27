@@ -43,15 +43,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Content-Type requerido." }, { status: 400 });
     }
 
-    // Proxy transparente hacia el ESP32 en la red local
+    // Leer el buffer completo para inyectar Content-Length exacto.
+    // El servidor HTTP nativo de Arduino-ESP32 no soporta 'Transfer-Encoding: chunked'
+    // que Node.js envía por defecto al pasar un stream como body.
+    const arrayBuffer = await req.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
     const espRes = await fetch(target, {
       method: "POST",
       headers: {
         "Content-Type": contentType,
+        "Content-Length": String(buffer.byteLength),
       },
-      body: req.body,
-      // @ts-expect-error Node.js fetch duplex option
-      duplex: "half",
+      body: buffer,
     });
 
     const bodyText = await espRes.text().catch(() => "");
