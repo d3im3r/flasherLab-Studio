@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/features/language";
 import {
   Usb,
   Wifi,
@@ -36,50 +37,55 @@ export function AppSidebar({
   logCount,
 }: AppSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const { translate } = useLanguage();
 
-  // 4 Módulos de trabajo principales
+  // 4 Primary work modules
   const navItems = [
     {
       id: "flasher" as AppNavTab,
-      label: "Flasheador USB",
-      description: "Conexión Serial & Flasheo",
+      label: translate("USB Flasher"),
+      shortLabel: translate("Flasher"),
+      description: translate("Serial Connection & Flashing"),
       icon: Usb,
       badge: flasherFilesCount > 0 ? `${flasherFilesCount}` : undefined,
       dot: deviceConnected ? "green" : undefined,
     },
     {
       id: "ota" as AppNavTab,
-      label: "Actualizador OTA",
-      description: "Actualización Wi-Fi local",
+      label: translate("OTA Updater"),
+      shortLabel: translate("OTA"),
+      description: translate("Local Wi-Fi Update"),
       icon: Wifi,
-      badge: otaFileLoaded ? "Listo" : undefined,
+      badge: otaFileLoaded ? translate("Ready") : undefined,
     },
     {
       id: "catalog" as AppNavTab,
-      label: "Catálogo Zero-Install",
-      description: "Firmwares listos en 1 clic",
+      label: translate("Zero-Install Catalog"),
+      shortLabel: translate("Catalog"),
+      description: translate("Firmwares ready in 1 click"),
       icon: Sparkles,
       highlight: true,
     },
     {
       id: "reset" as AppNavTab,
-      label: "Restaurador NVS",
-      description: "Clean Flash & Rescate",
+      label: translate("NVS Restorer"),
+      shortLabel: translate("NVS Reset"),
+      description: translate("Clean Flash & Rescue"),
       icon: RotateCcw,
     },
   ];
 
   return (
     <>
-      {/* 1. Sidebar para Tablet y Escritorio (md y superior) */}
+      {/* 1. Sidebar for Tablet and Desktop (md and up) */}
       <aside
         className={`hidden md:flex border-r border-app-grid/60 bg-app-panel transition-all duration-300 flex-col justify-between shrink-0 select-none ${
           collapsed ? "w-16" : "w-60 lg:w-64"
         }`}
       >
-        {/* Zona Superior: Navegación Principal */}
+        {/* Top Zone: Primary Navigation */}
         <div className="p-3 space-y-3">
-          {/* Cabecera Sidebar con Botón Colapsar Mejorado */}
+          {/* Sidebar Header with Collapse Button */}
           <div
             className={`flex items-center pb-2.5 border-b border-app-grid/40 ${
               collapsed ? "justify-center" : "justify-between px-1"
@@ -87,15 +93,15 @@ export function AppSidebar({
           >
             {!collapsed && (
               <span className="text-[11px] font-mono uppercase tracking-wider text-app-muted font-bold">
-                Módulos
+                {translate("Modules")}
               </span>
             )}
             <button
               type="button"
               onClick={() => setCollapsed(!collapsed)}
               className="p-1.5 rounded-lg border border-app-grid/60 bg-app-bg/60 hover:bg-app-bg hover:border-app-cyan text-app-muted hover:text-app-cyan transition cursor-pointer shadow-sm"
-              title={collapsed ? "Expandir barra lateral" : "Colapsar barra lateral"}
-              aria-label={collapsed ? "Expandir barra lateral" : "Colapsar barra lateral"}
+              title={collapsed ? translate("Expand sidebar") : translate("Collapse sidebar")}
+              aria-label={collapsed ? translate("Expand sidebar") : translate("Collapse sidebar")}
             >
               {collapsed ? (
                 <PanelLeftOpen className="w-4 h-4 text-app-cyan" />
@@ -105,7 +111,7 @@ export function AppSidebar({
             </button>
           </div>
 
-          {/* Lista de Enlaces de Navegación */}
+          {/* Navigation Links */}
           <nav className="space-y-1.5" aria-label="Sidebar Navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -123,7 +129,7 @@ export function AppSidebar({
                   }`}
                   title={collapsed ? `${item.label} - ${item.description}` : undefined}
                 >
-                  {/* Indicador de barra vertical activa */}
+                  {/* Active Indicator Bar */}
                   {isActive && (
                     <span className="absolute left-0 top-2 bottom-2 w-1 bg-app-cyan rounded-r" />
                   )}
@@ -138,7 +144,6 @@ export function AppSidebar({
                           : "text-app-muted group-hover:text-app-text"
                       }`}
                     />
-                    {/* Punto de estado si está conectado */}
                     {item.dot === "green" && (
                       <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-app-green animate-pulse" />
                     )}
@@ -177,9 +182,8 @@ export function AppSidebar({
           </nav>
         </div>
 
-        {/* Zona Inferior: Widget de Estado y Monitor Serie */}
+        {/* Bottom Zone: Status & Serial Monitor */}
         <div className="p-3 border-t border-app-grid/60 space-y-2.5 bg-app-panel/60">
-          {/* Widget de Conexión del Dispositivo */}
           {!collapsed ? (
             <div className="p-2.5 rounded-lg bg-app-bg/80 border border-app-grid/60 text-xs flex items-center justify-between font-mono">
               <div className="flex items-center gap-2 truncate">
@@ -189,7 +193,7 @@ export function AppSidebar({
                   }`}
                 />
                 <span className="text-[11px] truncate text-app-text">
-                  {deviceConnected ? "ESP32 Conectado" : "Sin Conexión"}
+                  {deviceConnected ? translate("ESP32 Connected") : translate("No Connection")}
                 </span>
               </div>
               <span
@@ -201,7 +205,7 @@ export function AppSidebar({
           ) : (
             <div
               className="flex justify-center p-2 rounded-lg bg-app-bg/80 border border-app-grid/60"
-              title={deviceConnected ? "ESP32 Conectado por Web Serial" : "Sin Conexión"}
+              title={deviceConnected ? translate("ESP32 Connected via Web Serial") : translate("No Connection")}
             >
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
@@ -211,7 +215,7 @@ export function AppSidebar({
             </div>
           )}
 
-          {/* Botón de Alternar Monitor Serie */}
+          {/* Toggle Serial Monitor */}
           <button
             type="button"
             onClick={onToggleTerminal}
@@ -220,11 +224,11 @@ export function AppSidebar({
                 ? "bg-app-bg border-app-cyan/50 text-app-cyan"
                 : "bg-app-bg/50 border-app-grid hover:border-app-cyan/40 text-app-muted hover:text-app-text"
             }`}
-            title="Abrir / Ocultar Monitor Serie"
+            title={translate("Open / Hide Serial Monitor")}
           >
             <div className="flex items-center gap-2">
               <Terminal className="w-3.5 h-3.5 shrink-0" />
-              {!collapsed && <span>Monitor Serie</span>}
+              {!collapsed && <span>{translate("Serial Monitor")}</span>}
             </div>
             {!collapsed && (
               <span className="text-[10px] text-app-muted bg-app-panel px-1.5 py-0.5 rounded border border-app-grid">
@@ -235,7 +239,7 @@ export function AppSidebar({
         </div>
       </aside>
 
-      {/* 2. Barra de Navegación Móvil (pantallas < 768px) */}
+      {/* 2. Mobile Navigation (< 768px) */}
       <nav
         className="md:hidden border-b border-app-grid/60 bg-app-panel px-2 py-1.5 flex items-center justify-around gap-1 shrink-0 overflow-x-auto"
         aria-label="Mobile Navigation"
@@ -256,22 +260,22 @@ export function AppSidebar({
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[70px]">{item.label.replace("Flasheador ", "").replace("Actualizador ", "")}</span>
+              <span className="truncate max-w-[70px]">{item.shortLabel}</span>
             </button>
           );
         })}
 
-        {/* Botón rápido de terminal en móvil */}
+        {/* Quick Terminal Button in Mobile */}
         <button
           type="button"
           onClick={onToggleTerminal}
           className={`py-1.5 px-2 rounded-lg flex flex-col items-center justify-center gap-1 text-[10px] transition cursor-pointer ${
             terminalOpen ? "text-app-cyan" : "text-app-muted"
           }`}
-          title="Terminal Serie"
+          title={translate("Serial Terminal")}
         >
           <Terminal className="w-4 h-4" />
-          <span>Logs ({logCount})</span>
+          <span>{translate("Logs")} ({logCount})</span>
         </button>
       </nav>
     </>

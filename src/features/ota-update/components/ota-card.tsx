@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useOta } from "../hooks/use-ota";
 import { formatBytes } from "@/shared/lib/utils";
+import { useLanguage } from "@/features/language";
 
 interface OtaCardProps {
   onLog: (msg: string, type?: "stdout" | "system" | "error") => void;
@@ -88,6 +89,7 @@ export function OtaCard({
   selectedFile: propsSelectedFile,
   onFileChange,
 }: OtaCardProps) {
+  const { translate } = useLanguage();
   const [ip, setIp] = useState("192.168.1.19");
   const [endpoint, setEndpoint] = useState("/update");
   const [useProxy, setUseProxy] = useState(true);
@@ -162,14 +164,14 @@ export function OtaCard({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-bold text-app-text">
-                3. Actualizaciones Inalámbricas OTA
+                {translate("3. Wireless OTA Updates")}
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-app-green/15 text-app-green border border-app-green/30 font-semibold">
                 Wi-Fi Local
               </span>
             </div>
             <p className="text-xs text-app-muted">
-              Actualización de firmware sin cables ni desconexión USB vía endpoint HTTP POST
+              {translate("Remote firmware update without cables or manual reboot via HTTP POST /update")}
             </p>
           </div>
         </div>
@@ -179,10 +181,10 @@ export function OtaCard({
             type="button"
             onClick={() => setShowCodeGuide(!showCodeGuide)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-app-grid bg-app-bg hover:bg-app-panel text-xs font-mono text-app-muted hover:text-app-text transition cursor-pointer"
-            title="Ver código C++ para el ESP32"
+            title={translate("ESP32 Code")}
           >
             <Code className="w-3.5 h-3.5 text-app-cyan" />
-            <span>Código ESP32</span>
+            <span>{translate("ESP32 Code")}</span>
             {showCodeGuide ? (
               <ChevronUp className="w-3 h-3" />
             ) : (
@@ -203,7 +205,7 @@ export function OtaCard({
         <div className="p-4 rounded-xl bg-app-bg border border-app-grid text-xs space-y-2.5 animate-fadeIn">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-app-text font-mono text-xs">
-              Código Arduino / PlatformIO para habilitar el servidor OTA:
+              {translate("Arduino / PlatformIO code to enable the OTA server:")}
             </span>
             <button
               type="button"
@@ -213,12 +215,12 @@ export function OtaCard({
               {copied ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-app-green" />
-                  <span className="text-app-green font-semibold">Copiado</span>
+                  <span className="text-app-green font-semibold">{translate("Copied")}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copiar Código</span>
+                  <span>{translate("Copy Code")}</span>
                 </>
               )}
             </button>
@@ -251,7 +253,7 @@ export function OtaCard({
                     className="text-xs font-semibold text-app-text flex items-center gap-1.5"
                   >
                     <Globe className="w-3.5 h-3.5 text-app-cyan" />
-                    IP Local del ESP32:
+                    {translate("ESP32 Local IP:")}
                   </label>
                   <button
                     type="button"
@@ -262,12 +264,12 @@ export function OtaCard({
                     <Radio className="w-3 h-3" />
                     <span>
                       {pingStatus === "checking"
-                        ? "Verificando..."
+                        ? translate("Checking...")
                         : pingStatus === "online"
-                        ? "En línea ✓"
+                        ? translate("Online ✓")
                         : pingStatus === "offline"
-                        ? "No responde ✗"
-                        : "Verificar conexión (Ping)"}
+                        ? translate("No response ✗")
+                        : translate("Check connection (Ping)")}
                     </span>
                   </button>
                 </div>
@@ -289,7 +291,7 @@ export function OtaCard({
                   htmlFor="ota-endpoint"
                   className="text-xs font-semibold text-app-text block"
                 >
-                  Endpoint OTA:
+                  {translate("OTA Endpoint:")}
                 </label>
                 <input
                   id="ota-endpoint"
@@ -307,16 +309,16 @@ export function OtaCard({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-app-text flex items-center gap-1.5">
                   <Upload className="w-3.5 h-3.5 text-app-green" />
-                  Archivo Binario de Aplicación (.bin):
+                  {translate("Application Binary File (.bin):")}
                 </span>
                 <span className="text-[11px] text-app-muted font-mono">
-                  Usa <b>firmware.bin</b> (binario de app, no merged)
+                  {translate("Use firmware.bin (pure app binary, not merged)")}
                 </span>
               </div>
 
               <label className="flex items-center justify-between gap-3 w-full py-3 px-4 rounded-xl bg-app-bg border border-dashed border-app-grid hover:border-app-green cursor-pointer text-xs text-app-text transition shadow-sm">
                 <span className="truncate font-mono">
-                  {currentFile ? currentFile.name : "Seleccionar firmware.bin..."}
+                  {currentFile ? currentFile.name : translate("Select .bin file...")}
                 </span>
                 <Upload className="w-4 h-4 text-app-green shrink-0" />
                 <input
@@ -336,11 +338,10 @@ export function OtaCard({
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold text-xs">
-                    Archivo incompatible con OTA detectado
+                    {translate("Incompatible OTA file detected")}
                   </p>
                   <p className="text-[11px] leading-relaxed text-app-muted">
-                    Has seleccionado una imagen <code>merged</code> (volcado total de 4MB con bootloader y particiones).
-                    Para actualizar por Wi-Fi debes seleccionar el archivo <strong>firmware.bin</strong> puro de aplicación.
+                    {translate("You selected a merged image (4MB full dump with bootloader and partitions). For Wi-Fi updates select the pure firmware.bin file.")}
                   </p>
                 </div>
               </div>
@@ -358,7 +359,7 @@ export function OtaCard({
                   className="rounded border-app-grid text-app-green focus:ring-0 bg-app-bg cursor-pointer"
                 />
                 <span>
-                  Usar <b>Proxy Local flasherLab</b> (recomendado, elude bloqueos de CORS y redes privadas en Chrome/Edge)
+                  {translate("Use flasherLab Local Proxy (recommended, bypasses CORS and private network blocks in Chrome/Edge)")}
                 </span>
               </label>
             </div>
@@ -368,7 +369,7 @@ export function OtaCard({
           <div className="text-[11px] text-app-muted font-mono flex items-center gap-2 pt-2 border-t border-app-grid/50">
             <Radio className="w-3.5 h-3.5 text-app-green shrink-0" />
             <span>
-              Asegúrate de que tu ordenador y el ESP32 estén conectados a la misma red Wi-Fi o al punto de acceso <b>flasherLab-Setup</b>.
+              {translate("Make sure your computer and ESP32 are connected to the same Wi-Fi network or to the flasherLab-Setup access point.")}
             </span>
           </div>
         </div>
@@ -379,7 +380,7 @@ export function OtaCard({
             <div className="flex items-center justify-between pb-2 border-b border-app-grid/50">
               <span className="text-xs font-bold uppercase tracking-wider text-app-text font-mono flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-app-green" />
-                Despliegue Inalámbrico
+                {translate("Wireless Deployment")}
               </span>
               <span className="text-[11px] font-mono text-app-green font-bold">
                 Wi-Fi OTA
@@ -389,29 +390,29 @@ export function OtaCard({
             {/* Resumen Técnico */}
             <div className="space-y-2 text-xs font-mono bg-app-bg/80 p-3.5 rounded-xl border border-app-grid/70 text-app-muted">
               <div className="flex justify-between items-center">
-                <span>Dirección IP:</span>
-                <span className="text-app-text font-bold">{ip || "Sin asignar"}</span>
+                <span>{translate("IP Address:")}</span>
+                <span className="text-app-text font-bold">{ip || translate("Unassigned")}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Endpoint OTA:</span>
+                <span>{translate("OTA Endpoint:")}</span>
                 <span className="text-app-cyan font-semibold">{endpoint}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Archivo Binario:</span>
+                <span>{translate("Selected File:")}</span>
                 <span className="text-app-text font-bold truncate max-w-[160px]">
-                  {currentFile ? currentFile.name : "Ninguno"}
+                  {currentFile ? currentFile.name : translate("None")}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Tamaño Binario:</span>
+                <span>{translate("Total Size:")}</span>
                 <span className="text-app-green font-semibold">
                   {currentFile ? formatBytes(currentFile.size) : "0 KB"}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Proxy Anti-CORS:</span>
+                <span>{translate("Anti-CORS Proxy:")}</span>
                 <span className="text-app-primary font-semibold">
-                  {useProxy ? "Activado (Localhost)" : "Directo"}
+                  {useProxy ? translate("Enabled (Proxy active)") : translate("Direct (No proxy)")}
                 </span>
               </div>
             </div>
@@ -421,7 +422,7 @@ export function OtaCard({
               <div className="space-y-2 p-3.5 rounded-xl bg-app-bg border border-app-green/40 animate-fadeIn">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-app-green font-semibold">
-                    Enviando bloques de firmware por Wi-Fi...
+                    {translate("Sending firmware blocks over Wi-Fi...")}
                   </span>
                   <span className="font-bold text-app-green text-sm">{percentage}%</span>
                 </div>
@@ -451,8 +452,8 @@ export function OtaCard({
                 <Wifi className="w-4 h-4" />
                 <span>
                   {isUploading
-                    ? `Cargando Firmware OTA (${percentage}%)...`
-                    : "📡 Actualizar Firmware por Wi-Fi"}
+                    ? `${translate("Uploading OTA Firmware")} (${percentage}%)...`
+                    : `📡 ${translate("Update Firmware via Wi-Fi")}`}
                 </span>
               </div>
               <span
@@ -463,10 +464,10 @@ export function OtaCard({
                 }`}
               >
                 {!currentFile
-                  ? "Selecciona un archivo .bin o envíalo desde el Catálogo"
+                  ? translate("Select a .bin file or send it from the Catalog")
                   : isMergedFile
-                  ? "Archivo merged no válido para OTA"
-                  : "Envía el binario de forma inalámbrica sin reiniciar manualmente"}
+                  ? translate("Merged file not valid for OTA")
+                  : translate("Sends binary wirelessly without manual reboot")}
               </span>
             </button>
           </div>
@@ -475,7 +476,7 @@ export function OtaCard({
 
       {/* Pie de Tarjeta */}
       <div className="pt-3 border-t border-app-grid/60 flex items-center justify-between text-xs text-app-muted font-mono">
-        <span>Actualización Inalámbrica OTA · Compatible con Arduino WebServer & ESP-IDF</span>
+        <span>{translate("OTA HTTP /update Protocol · Direct Wi-Fi Flashing")}</span>
         <span className="text-app-green font-semibold">100% Plug & Play</span>
       </div>
     </div>

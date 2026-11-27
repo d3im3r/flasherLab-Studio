@@ -10,6 +10,7 @@ import { OtaCard } from "@/features/ota-update";
 import { FirmwareCatalogCard } from "@/features/firmware-catalog";
 import { FactoryResetCard } from "@/features/factory-reset";
 import { AppSidebar, type AppNavTab } from "@/shared/components/app-sidebar";
+import { useLanguage } from "@/features/language";
 import { AlertTriangle, Globe, Terminal, Sparkles, Usb, Wifi, RotateCcw, LayoutGrid } from "lucide-react";
 
 const emptySubscribe = () => () => {};
@@ -21,10 +22,11 @@ function getServerSerialSupported(): boolean {
 }
 
 export default function FlasherLabPage() {
+  const { translate } = useLanguage();
   const isSupportedBrowser = useSyncExternalStore(emptySubscribe, getWebSerialSupported, getServerSerialSupported);
   const [files, setFiles] = useState<FlashFileEntry[]>([]);
   const [otaFile, setOtaFile] = useState<File | null>(null);
-  const [activeTab, setActiveTab] = useState<AppNavTab>("catalog");
+  const [activeTab, setActiveTab] = useState<AppNavTab>("flasher");
   const [terminalOpen, setTerminalOpen] = useState(true);
 
   // Sincronización bidireccional con el hash de la URL (#flasher, #ota, #catalog, #reset, #all)
@@ -156,10 +158,9 @@ export default function FlasherLabPage() {
               <div className="p-4 rounded-xl bg-app-orange/15 border border-app-orange/40 text-app-orange flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
                 <div className="text-xs space-y-1">
-                  <p className="font-semibold text-sm">Navegador no compatible con Web Serial</p>
+                  <p className="font-semibold text-sm">{translate("Browser not compatible with Web Serial")}</p>
                   <p>
-                    Para flashear directamente por USB desde el navegador sin instalar software, necesitas un navegador
-                    con soporte para Web Serial como <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.
+                    {translate("To flash directly via USB from the browser without installing software, you need a browser supporting Web Serial like Google Chrome or Microsoft Edge.")}
                   </p>
                 </div>
               </div>
@@ -176,18 +177,18 @@ export default function FlasherLabPage() {
 
                 <div>
                   <h1 className="text-base sm:text-lg font-bold tracking-tight text-app-text">
-                    {activeTab === "flasher" && "Flasheador Web Serial USB"}
-                    {activeTab === "ota" && "Actualizaciones Inalámbricas OTA"}
-                    {activeTab === "catalog" && "Catálogo & Generador de Firmware"}
-                    {activeTab === "reset" && "Limpiador NVS & Restaurador de Fábrica"}
-                    {activeTab === "all" && "Panel Completo (Modo Todo-en-Uno)"}
+                    {activeTab === "flasher" && translate("Web Serial USB Flasher")}
+                    {activeTab === "ota" && translate("Wireless OTA Updates")}
+                    {activeTab === "catalog" && translate("Firmware Generator & Catalog")}
+                    {activeTab === "reset" && translate("NVS Cleaner & Factory Reset")}
+                    {activeTab === "all" && translate("All-in-One Panel (Full View)")}
                   </h1>
                   <p className="text-xs text-app-muted">
-                    {activeTab === "flasher" && "Enlace USB directo, sincronización de baudrate y grabación con esptool-js."}
-                    {activeTab === "ota" && "Actualiza el firmware de tu ESP32 por Wi-Fi sin cables ni desconexiones."}
-                    {activeTab === "catalog" && "Firmwares precompilados listos para Denky32, ESP32-S3 Touch LCD y más."}
-                    {activeTab === "reset" && "Formatea la memoria flash completa o limpia particiones NVS para rescate de placas."}
-                    {activeTab === "all" && "Vista expandida con todos los módulos interactivos en pantalla."}
+                    {activeTab === "flasher" && translate("Direct USB link, baudrate sync and flashing with esptool-js.")}
+                    {activeTab === "ota" && translate("Update your ESP32 firmware over Wi-Fi without cables or disconnects.")}
+                    {activeTab === "catalog" && translate("Precompiled firmwares ready for Denky32, ESP32-S3 Touch LCD and more.")}
+                    {activeTab === "reset" && translate("Format entire flash memory or clean NVS partitions for board rescue.")}
+                    {activeTab === "all" && translate("Expanded view with all interactive modules on screen.")}
                   </p>
                 </div>
               </div>
@@ -195,13 +196,13 @@ export default function FlasherLabPage() {
               <div className="flex items-center gap-2 text-xs font-mono">
                 {activeTab === "all" && (
                   <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-app-orange/15 border border-app-orange/40 text-app-orange text-xs font-mono">
-                    <span>Easter Egg Activo</span>
+                    <span>{translate("Easter Egg Active")}</span>
                     <button
                       type="button"
                       onClick={() => setActiveTab("flasher")}
                       className="underline font-bold cursor-pointer hover:text-app-text"
                     >
-                      (Volver a Módulos)
+                      ({translate("Back to Modules")})
                     </button>
                   </span>
                 )}
@@ -214,10 +215,10 @@ export default function FlasherLabPage() {
                       ? "bg-app-cyan/15 text-app-cyan border-app-cyan/40 font-semibold"
                       : "bg-app-panel text-app-muted border-app-grid hover:border-app-cyan/40"
                   }`}
-                  title="Mostrar / Ocultar Monitor Serie"
+                  title={translate("Open / Hide Serial Monitor")}
                 >
                   <Terminal className="w-4 h-4" />
-                  <span>Terminal ({logs.length})</span>
+                  <span>{translate("Terminal")} ({logs.length})</span>
                 </button>
               </div>
             </div>

@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useTheme } from "../hooks/use-theme";
+import { useLanguage, LanguageToggle } from "@/features/language";
 import {
   Cpu,
-  Languages,
   Sun,
   Moon,
   CircleHelp,
@@ -18,6 +18,7 @@ import {
 
 export function Header() {
   const { theme, toggleTheme, mounted } = useTheme();
+  const { translate } = useLanguage();
   const isLight = mounted && theme === "light";
 
   return (
@@ -70,20 +71,14 @@ export function Header() {
 
         {/* Zona Derecha: Controles de Preferencias, Idioma, Tema y Sesión */}
         <nav aria-label="Preferences and help" className="flex items-center gap-1.5 sm:gap-2">
-          {/* Selector de Idioma EN (oculto en móvil pequeño) */}
-          <button
-            type="button"
-            className="hidden sm:flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg text-xs font-mono text-app-text transition shadow-sm cursor-pointer"
-            title="Language"
-          >
-            <Languages className="w-3.5 h-3.5 text-app-muted" />
-            <span>EN</span>
-          </button>
+          {/* Selector de Idioma (con toggle dinámico EN / ES) */}
+          <LanguageToggle />
 
           {/* Selector de Perfil / Workspace */}
           <select
             className="hidden sm:inline-block h-8 rounded-lg border border-app-grid bg-app-panel px-2.5 text-xs text-app-text font-mono focus:border-app-cyan focus:outline-none cursor-pointer"
             defaultValue="d3im3r"
+            aria-label={translate("Workspace")}
           >
             <option value="d3im3r">d3im3r</option>
           </select>
@@ -93,8 +88,8 @@ export function Header() {
             type="button"
             onClick={toggleTheme}
             className="size-8 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg flex items-center justify-center text-app-text transition shadow-sm cursor-pointer"
-            title={isLight ? "Switch to dark theme" : "Switch to light theme"}
-            aria-label="Switch theme"
+            title={isLight ? translate("Switch to dark theme") : translate("Switch to light theme")}
+            aria-label={isLight ? translate("Switch to dark theme") : translate("Switch to light theme")}
           >
             {isLight ? (
               <Moon className="w-4 h-4 text-app-primary" />
@@ -107,8 +102,8 @@ export function Header() {
           <button
             type="button"
             className="hidden sm:flex size-8 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg items-center justify-center text-app-muted hover:text-app-text transition shadow-sm cursor-pointer"
-            title="Help"
-            aria-label="Help"
+            title={translate("Help")}
+            aria-label={translate("Help")}
           >
             <CircleHelp className="w-4 h-4" />
           </button>
@@ -119,10 +114,10 @@ export function Header() {
             target="_blank"
             rel="noreferrer"
             className="hidden md:flex items-center gap-1.5 h-8 px-3 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg text-xs font-medium text-app-text transition shadow-sm"
-            title="Base project"
+            title={translate("Base project")}
           >
             <GitBranch className="w-3.5 h-3.5 text-app-cyan" />
-            <span>Base project</span>
+            <span>{translate("Base project")}</span>
             <ArrowUpRight className="w-3 h-3 text-app-muted" />
           </a>
 
@@ -132,7 +127,7 @@ export function Header() {
             className="flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-lg border border-app-cyan/40 bg-app-cyan/10 hover:bg-app-cyan/20 text-xs font-medium text-app-cyan transition shadow-sm cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Admin panel</span>
+            <span className="hidden md:inline">{translate("Admin panel")}</span>
           </button>
 
           {/* Nombre de usuario */}
@@ -144,8 +139,8 @@ export function Header() {
           <button
             type="button"
             className="hidden sm:flex size-8 rounded-lg border border-app-grid bg-app-panel hover:bg-app-bg items-center justify-center text-app-muted hover:text-app-red transition shadow-sm cursor-pointer"
-            title="Sign out"
-            aria-label="Sign out"
+            title={translate("Sign out")}
+            aria-label={translate("Sign out")}
           >
             <LogOut className="w-3.5 h-3.5" />
           </button>

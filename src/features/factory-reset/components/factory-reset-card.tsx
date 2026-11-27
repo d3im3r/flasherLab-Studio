@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { FlashFileEntry } from "@/features/flasher/types";
 import type { WebSerialPort } from "@/features/connection/types";
+import { useLanguage } from "@/features/language";
 
 interface FactoryResetCardProps {
   isConnected: boolean;
@@ -105,6 +106,7 @@ export function FactoryResetCard({
   onLog,
   onHardwareReset,
 }: FactoryResetCardProps) {
+  const { translate } = useLanguage();
   const [isErasing, setIsErasing] = useState(false);
   const [eraseSuccess, setEraseSuccess] = useState(false);
   const [confirmHardwareErase, setConfirmHardwareErase] = useState(false);
@@ -231,14 +233,14 @@ export function FactoryResetCard({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-bold text-app-text">
-                5. Limpiador NVS & Restaurador de Fábrica
+                {translate("5. NVS Cleaner & Factory Reset")}
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-app-red/15 text-app-red border border-app-red/30 font-semibold">
                 Clean Flash
               </span>
             </div>
             <p className="text-xs text-app-muted">
-              Formatea particiones NVS y restaura el microcontrolador a su estado virgen de fábrica
+              {translate("Format NVS partitions and restore microcontroller to pristine factory state")}
             </p>
           </div>
         </div>
@@ -250,7 +252,7 @@ export function FactoryResetCard({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-app-grid bg-app-bg hover:bg-app-panel text-xs font-mono text-app-muted hover:text-app-text transition cursor-pointer"
           >
             <Code2 className="w-3.5 h-3.5 text-app-red" />
-            <span>Código C++ NVS</span>
+            <span>{translate("NVS C++ Code")}</span>
             {showCode ? (
               <ChevronUp className="w-3 h-3" />
             ) : (
@@ -271,7 +273,7 @@ export function FactoryResetCard({
         <div className="p-4 rounded-xl bg-app-bg border border-app-grid text-xs space-y-2.5 animate-fadeIn">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-app-text font-mono text-xs">
-              Sketch Arduino / C++ para borrado NVS nativo:
+              {translate("Arduino / C++ sketch for native NVS erasing:")}
             </span>
             <button
               type="button"
@@ -281,12 +283,12 @@ export function FactoryResetCard({
               {copiedCode ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-app-green" />
-                  <span className="text-app-green font-semibold">Copiado</span>
+                  <span className="text-app-green font-semibold">{translate("Copied")}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copiar Código</span>
+                  <span>{translate("Copy Code")}</span>
                 </>
               )}
             </button>
@@ -308,12 +310,10 @@ export function FactoryResetCard({
                 <ShieldAlert className="w-5 h-5 text-app-red shrink-0 mt-0.5" />
                 <div className="space-y-1.5">
                   <p className="text-app-text font-bold text-xs uppercase font-mono tracking-wide">
-                    ¿Cuándo usar el Restaurador de Fábrica?
+                    {translate("When should you use the Factory Restorer?")}
                   </p>
                   <p className="text-xs text-app-muted leading-relaxed">
-                    Utiliza esta herramienta si cambiaste de red Wi-Fi, olvidaste las credenciales del portal{" "}
-                    <b className="text-app-cyan">flasherLab-Setup</b>, el agente micro-ROS no sincroniza o el ESP32
-                    está atrapado en un bucle continuo de reinicios (bootloop) por datos corruptos en la memoria Flash/NVS.
+                    {translate("Use this tool if you changed Wi-Fi network, forgot the flasherLab-Setup captive portal credentials, the micro-ROS agent does not sync, or the ESP32 is trapped in a continuous bootloop from corrupted Flash/NVS data.")}
                   </p>
                 </div>
               </div>
@@ -326,7 +326,7 @@ export function FactoryResetCard({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Trash2 className="w-4 h-4 text-app-red" />
-                    <span className="text-xs font-bold text-app-text">Opción A: Borrado Físico ROM</span>
+                    <span className="text-xs font-bold text-app-text">{translate("Option A: Physical ROM Erase")}</span>
                   </div>
                   <p className="text-[11px] text-app-muted leading-relaxed">
                     Envía la instrucción <code className="text-app-red">erase_flash</code> al bootloader del ESP32 vía USB Serial.
@@ -343,7 +343,7 @@ export function FactoryResetCard({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Usb className="w-4 h-4 text-app-orange" />
-                    <span className="text-xs font-bold text-app-text">Opción B: Firmware Limpiador</span>
+                    <span className="text-xs font-bold text-app-text">{translate("Option B: NVS Cleaner Firmware")}</span>
                   </div>
                   <p className="text-[11px] text-app-muted leading-relaxed">
                     Inyecta un firmware especializado en la ranura 0x0000 de la Tarjeta 2 que inicializa el chip,
@@ -361,7 +361,7 @@ export function FactoryResetCard({
           <div className="text-[11px] text-app-muted font-mono flex items-center gap-2 pt-2 border-t border-app-grid/50">
             <AlertCircle className="w-3.5 h-3.5 text-app-red shrink-0" />
             <span>
-              El formateo físico borra el programa actual del microcontrolador. Deberás volver a flashear tu sketch tras la limpieza.
+              {translate("Physical formatting erases the current program from the microcontroller. You will need to re-flash your firmware after cleaning.")}
             </span>
           </div>
         </div>
@@ -372,10 +372,10 @@ export function FactoryResetCard({
             <div className="flex items-center justify-between pb-2 border-b border-app-grid/50">
               <span className="text-xs font-bold uppercase tracking-wider text-app-text font-mono flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-app-red" />
-                Ejecución de Rescate
+                {translate("Rescue Execution")}
               </span>
               <span className="text-[11px] font-mono text-app-red font-bold">
-                Acción Irreversible
+                {translate("Irreversible Action")}
               </span>
             </div>
 
@@ -400,7 +400,7 @@ export function FactoryResetCard({
                 <span className="text-app-orange font-semibold">nvs-cleaner.bin (0x0000)</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Baudrate de Rescate:</span>
+                <span>{translate("Rescue Baudrate:")}</span>
                 <span className="text-app-text">{baudRate || 115200} baud</span>
               </div>
             </div>
@@ -416,7 +416,7 @@ export function FactoryResetCard({
                   className="rounded border-app-grid text-app-red focus:ring-0 bg-app-panel cursor-pointer"
                 />
                 <span className="font-semibold text-app-red">
-                  Confirmo que deseo formatear toda la memoria Flash
+                  {translate("I confirm I want to format all Flash memory")}
                 </span>
               </label>
             </div>
@@ -439,8 +439,8 @@ export function FactoryResetCard({
                 )}
                 <span>
                   {isErasing
-                    ? "Borrando memoria Flash completa..."
-                    : "🗑️ Formatear Flash Completa (USB Directo)"}
+                    ? translate("Erasing full Flash memory...")
+                    : `🗑️ ${translate("Format Full Flash (Direct USB)")}`}
                 </span>
               </div>
               <span className="text-[10px] font-normal font-mono opacity-80">
@@ -465,12 +465,12 @@ export function FactoryResetCard({
               {firmwareLoaded ? (
                 <>
                   <Check className="w-4 h-4 text-app-orange" />
-                  <span>✅ Limpiador Cargado en Tarjeta 2 (0x0000)</span>
+                  <span>✅ {translate("Cleaner Loaded in Card 2 (0x0000)")}</span>
                 </>
               ) : (
                 <>
                   <RotateCcw className="w-4 h-4 text-app-orange" />
-                  <span>🔄 Cargar Firmware Limpiador a Tarjeta 2 (0x0000)</span>
+                  <span>🔄 {translate("Load NVS Cleaner into Card 2 (0x0000)")}</span>
                 </>
               )}
             </button>
@@ -480,8 +480,8 @@ export function FactoryResetCard({
 
       {/* Pie de Tarjeta */}
       <div className="pt-3 border-t border-app-grid/60 flex items-center justify-between text-xs text-app-muted font-mono">
-        <span>Rescate de microcontroladores ESP32 · Formateo seguro vía ROM Bootloader</span>
-        <span className="text-app-red font-semibold">Acción Irreversible</span>
+        <span>{translate("ESP32 microcontroller rescue · Safe formatting via ROM Bootloader")}</span>
+        <span className="text-app-red font-semibold">{translate("Irreversible Action")}</span>
       </div>
     </div>
   );

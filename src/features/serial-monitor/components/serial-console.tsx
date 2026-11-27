@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Terminal, Trash2, Download, ArrowDown, Send } from "lucide-react";
 import type { SerialLogMessage } from "../types";
+import { useLanguage } from "@/features/language";
 
 interface SerialConsoleProps {
   logs: SerialLogMessage[];
@@ -23,6 +24,7 @@ export function SerialConsole({
   containerRef,
   onSendCommand,
 }: SerialConsoleProps) {
+  const { translate } = useLanguage();
   const [inputCmd, setInputCmd] = useState("");
 
   const handleSend = (e: React.FormEvent) => {
@@ -41,8 +43,12 @@ export function SerialConsole({
           <div className="h-7 w-7 rounded-lg bg-app-cyan/15 border border-app-cyan/30 flex items-center justify-center text-app-cyan">
             <Terminal className="w-4 h-4" />
           </div>
-          <h2 className="text-sm font-semibold text-app-text font-mono">Consola Web Serial & Logs</h2>
-          <span className="text-[11px] text-app-muted font-mono">({logs.length} líneas)</span>
+          <h2 className="text-sm font-semibold text-app-text font-mono">
+            {translate("Web Serial Console & Logs")}
+          </h2>
+          <span className="text-[11px] text-app-muted font-mono">
+            ({logs.length} {translate("lines")})
+          </span>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
@@ -56,13 +62,13 @@ export function SerialConsole({
             title="Auto-scroll"
           >
             <ArrowDown className="w-3.5 h-3.5" />
-            <span className="text-[11px]">Auto-scroll</span>
+            <span className="text-[11px]">{translate("Auto-scroll")}</span>
           </button>
           <button
             onClick={onExport}
             disabled={logs.length === 0}
             className="p-1.5 rounded-md bg-app-bg hover:bg-app-bg/80 text-app-muted hover:text-app-text border border-app-grid disabled:opacity-40 transition cursor-pointer"
-            title="Descargar logs"
+            title={translate("Download logs")}
           >
             <Download className="w-3.5 h-3.5" />
           </button>
@@ -70,7 +76,7 @@ export function SerialConsole({
             onClick={onClear}
             disabled={logs.length === 0}
             className="p-1.5 rounded-md bg-app-bg hover:bg-app-bg/80 text-app-muted hover:text-app-red border border-app-grid disabled:opacity-40 transition cursor-pointer"
-            title="Limpiar consola"
+            title={translate("Clear console")}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -84,7 +90,7 @@ export function SerialConsole({
       >
         {logs.length === 0 ? (
           <div className="h-full flex items-center justify-center text-app-muted/60 text-xs">
-            Esperando mensajes de conexión, bootloader o monitor serie...
+            {translate("Waiting for connection, bootloader or serial monitor messages...")}
           </div>
         ) : (
           logs.map((log) => {
@@ -120,7 +126,7 @@ export function SerialConsole({
           type="text"
           value={inputCmd}
           onChange={(e) => setInputCmd(e.target.value)}
-          placeholder="Enviar comando o mensaje serie (ej: status, help, ping)..."
+          placeholder={translate("Send command or serial message (e.g. status, help, ping)...")}
           className="flex-1 bg-app-bg border border-app-grid rounded-lg px-3.5 py-2 text-app-text text-xs font-mono focus:border-app-cyan focus:outline-none placeholder:text-app-muted/50"
         />
         <button
@@ -128,7 +134,7 @@ export function SerialConsole({
           className="px-4 py-2 rounded-lg bg-app-cyan hover:bg-app-cyan/90 text-[#FFFFFF] text-xs font-bold flex items-center gap-1.5 transition shadow-[0_0_15px_rgba(8,145,178,0.25)] cursor-pointer"
         >
           <Send className="w-3.5 h-3.5" />
-          <span>Enviar</span>
+          <span>{translate("Send")}</span>
         </button>
       </form>
     </div>

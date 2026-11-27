@@ -20,6 +20,7 @@ import type { FlashFileEntry } from "../types";
 import type { WebSerialPort } from "@/features/connection/types";
 import { useFlasher } from "../hooks/use-flasher";
 import { formatBytes, toHex } from "@/shared/lib/utils";
+import { useLanguage } from "@/features/language";
 
 interface FlashManagerCardProps {
   isConnected: boolean;
@@ -48,6 +49,7 @@ export function FlashManagerCard({
   onUpdateAddress,
   onHardwareReset,
 }: FlashManagerCardProps) {
+  const { translate } = useLanguage();
   const {
     status,
     progress,
@@ -115,14 +117,14 @@ export function FlashManagerCard({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-bold text-app-text">
-                2. Flasheador Web Serial USB
+                {translate("2. Web Serial USB Flasher")}
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-app-cyan/15 text-app-cyan border border-app-cyan/30 font-semibold">
                 esptool-js
               </span>
             </div>
             <p className="text-xs text-app-muted">
-              Grabación directa de binarios a la memoria Flash SPI con verificación de checksums
+              {translate("Direct binary flashing to SPI Flash memory with checksum verification")}
             </p>
           </div>
         </div>
@@ -131,12 +133,12 @@ export function FlashManagerCard({
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-app-bg text-app-muted border border-app-grid">
             <Layers className="w-3.5 h-3.5 text-app-cyan" />
-            {files.length === 1 ? "1 archivo listo" : `${files.length} archivos listos`}
+            {files.length === 1 ? translate("1 file ready") : `${files.length} ${translate("files ready")}`}
           </span>
 
           {status === "done" && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono bg-app-green/15 text-app-green border border-app-green/40 font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Grabación Exitosa
+              <CheckCircle2 className="w-3.5 h-3.5" /> {translate("Flashing Successful")}
             </span>
           )}
         </div>
@@ -147,7 +149,7 @@ export function FlashManagerCard({
         <div className="p-3.5 rounded-xl bg-app-red/15 border border-app-red/40 text-app-red text-xs shadow-md animate-fadeIn flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-app-red" />
           <div className="space-y-0.5">
-            <span className="font-bold text-xs block text-app-red">Error durante el flasheo</span>
+            <span className="font-bold text-xs block text-app-red">{translate("Error during flashing")}</span>
             <span className="text-[11px] text-app-text/90 leading-relaxed block">{error}</span>
           </div>
         </div>
@@ -162,11 +164,11 @@ export function FlashManagerCard({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-app-text mb-1.5">
-                  Subir Firmware Personalizado (.bin):
+                  {translate("Upload Custom Firmware (.bin):")}
                 </label>
                 <label className="flex items-center justify-between gap-2 w-full py-2.5 px-3.5 rounded-xl bg-app-bg border border-dashed border-app-grid hover:border-app-cyan cursor-pointer text-xs text-app-text transition shadow-sm">
                   <span className="text-app-muted truncate">
-                    Seleccionar archivo .bin...
+                    {translate("Select .bin file...")}
                   </span>
                   <Upload className="w-4 h-4 text-app-cyan shrink-0" />
                   <input
@@ -180,7 +182,7 @@ export function FlashManagerCard({
 
               <div>
                 <label className="block text-xs font-semibold text-app-text mb-1.5">
-                  Offset de Grabación:
+                  {translate("Write Offset:")}
                 </label>
                 <div className="relative">
                   <input
@@ -201,7 +203,7 @@ export function FlashManagerCard({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-app-text uppercase tracking-wider font-mono">
-                  Binarios en Cola de Grabación
+                  {translate("Binaries in Flash Queue")}
                 </span>
                 <span className="text-[11px] font-mono text-app-muted">
                   Total: {formatBytes(totalBytes)}
@@ -211,9 +213,9 @@ export function FlashManagerCard({
               {files.length === 0 ? (
                 <div className="p-4 rounded-xl bg-app-bg/70 border border-dashed border-app-grid text-xs text-app-muted text-center space-y-1.5">
                   <FileCheck className="w-5 h-5 text-app-muted mx-auto opacity-50" />
-                  <p>No hay archivos seleccionados para flashear.</p>
+                  <p>{translate("No files selected to flash.")}</p>
                   <p className="text-[11px] text-app-cyan font-mono">
-                    Puedes cargar un firmware desde el Catálogo Zero-Install o subir un archivo local.
+                    {translate("You can load a firmware from the Zero-Install Catalog or upload a local file.")}
                   </p>
                 </div>
               ) : (
@@ -246,7 +248,7 @@ export function FlashManagerCard({
                           onClick={() => onRemoveFile(file.id)}
                           disabled={isFlashing}
                           className="p-1 rounded-lg text-app-muted hover:text-app-red hover:bg-app-red/10 transition cursor-pointer disabled:opacity-40"
-                          title="Eliminar de la lista"
+                          title={translate("Remove from list")}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -268,7 +270,7 @@ export function FlashManagerCard({
                   className="rounded border-app-grid text-app-cyan focus:ring-0 bg-app-bg cursor-pointer"
                 />
                 <span>
-                  Borrar toda la memoria Flash antes de grabar (<code>Erase All</code> recomendado para firmware unificado)
+                  {translate("Erase all Flash memory before writing (Erase All recommended for unified image)")}
                 </span>
               </label>
             </div>
@@ -278,7 +280,7 @@ export function FlashManagerCard({
           <div className="text-[11px] text-app-muted font-mono flex items-center gap-2 pt-2 border-t border-app-grid/50">
             <Sparkles className="w-3.5 h-3.5 text-app-primary shrink-0" />
             <span>
-              El modo <b>Merged (0x0000)</b> contiene Bootloader + Partitions + App en una única imagen para flasheo 100% confiable.
+              {translate("Merged (0x0000) mode contains Bootloader + Partitions + App in a single image for 100% reliable flashing.")}
             </span>
           </div>
         </div>
@@ -289,7 +291,7 @@ export function FlashManagerCard({
             <div className="flex items-center justify-between pb-2 border-b border-app-grid/50">
               <span className="text-xs font-bold uppercase tracking-wider text-app-text font-mono flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-app-green" />
-                Panel de Flasheo
+                {translate("Flashing Panel")}
               </span>
               <span className="text-[11px] font-mono text-app-orange font-bold">
                 Offset 0x0000
@@ -299,31 +301,31 @@ export function FlashManagerCard({
             {/* Resumen Técnico */}
             <div className="space-y-2 text-xs font-mono bg-app-bg/80 p-3.5 rounded-xl border border-app-grid/70 text-app-muted">
               <div className="flex justify-between items-center">
-                <span>Puerto USB:</span>
+                <span>{translate("USB Port:")}</span>
                 <span
                   className={`font-bold ${
                     isConnected ? "text-app-green" : "text-app-red"
                   }`}
                 >
-                  {isConnected ? "Conectado y Listo" : "No Conectado"}
+                  {isConnected ? translate("Connected & Ready") : translate("Not Connected")}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Archivos en Cola:</span>
+                <span>{translate("Queued Files:")}</span>
                 <span className="text-app-text font-bold">{files.length}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Tamaño Total:</span>
+                <span>{translate("Total Size:")}</span>
                 <span className="text-app-cyan font-bold">{formatBytes(totalBytes)}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Borrado Previo:</span>
+                <span>{translate("Pre-erase:")}</span>
                 <span className="text-app-primary font-semibold">
-                  {eraseAll ? "Activado (Flash Limpia)" : "Desactivado"}
+                  {eraseAll ? translate("Enabled (Clean Flash)") : translate("Disabled")}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span>Baudrate Grabación:</span>
+                <span>{translate("Write Baudrate:")}</span>
                 <span className="text-app-text">{baudRate} baud</span>
               </div>
             </div>
@@ -334,10 +336,10 @@ export function FlashManagerCard({
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-app-cyan font-semibold">
                     {status === "erasing"
-                      ? "Borrando sectores Flash..."
+                      ? translate("Erasing Flash sectors...")
                       : status === "writing"
-                      ? "Escribiendo memoria Flash..."
-                      : "Verificando checksums..."}
+                      ? translate("Writing Flash memory...")
+                      : translate("Verifying checksums...")}
                   </span>
                   <span className="font-bold text-app-cyan text-sm">{progress.percentage}%</span>
                 </div>
@@ -355,10 +357,10 @@ export function FlashManagerCard({
               <div className="p-3 rounded-xl bg-app-green/15 border border-app-green/40 text-xs text-app-green space-y-1.5 animate-fadeIn font-mono">
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>¡Firmware grabado con éxito!</span>
+                  <span>{translate("Firmware flashed successfully!")}</span>
                 </div>
                 <p className="text-[11px] text-app-text/90">
-                  El ESP32 ya tiene el nuevo código en memoria.
+                  {translate("The ESP32 now has the new code in memory.")}
                 </p>
               </div>
             )}
@@ -380,10 +382,10 @@ export function FlashManagerCard({
                 <Flame className="w-4 h-4" />
                 <span>
                   {status === "writing"
-                    ? `Grabando Firmware (${progress.percentage}%)...`
+                    ? `${translate("Flashing Firmware")} (${progress.percentage}%)...`
                     : status === "erasing"
-                    ? "Borrando memoria Flash..."
-                    : "🔥 Iniciar Flasheo Web Serial"}
+                    ? translate("Erasing Flash memory...")
+                    : translate("🔥 Start Web Serial Flashing")}
                 </span>
               </div>
               <span
@@ -394,10 +396,10 @@ export function FlashManagerCard({
                 }`}
               >
                 {!isConnected
-                  ? "Conecta el ESP32 en la Tarjeta 1 primero"
+                  ? translate("Connect the ESP32 in Card 1 first")
                   : files.length === 0
-                  ? "Carga un archivo de firmware para habilitar"
-                  : "Graba el firmware en la memoria Flash por cable USB"}
+                  ? translate("Load a firmware file to enable")
+                  : translate("Flashes the firmware into Flash memory via USB cable")}
               </span>
             </button>
 
@@ -409,7 +411,7 @@ export function FlashManagerCard({
                 className="w-full py-2 px-3 rounded-xl bg-app-bg hover:bg-app-panel border border-app-grid text-app-muted hover:text-app-text font-mono text-xs flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reiniciar ESP32 (Hardware Reset)</span>
+                <span>{translate("Restart ESP32 (Hardware Reset)")}</span>
               </button>
             )}
           </div>
@@ -418,8 +420,8 @@ export function FlashManagerCard({
 
       {/* Pie de Tarjeta */}
       <div className="pt-3 border-t border-app-grid/60 flex items-center justify-between text-xs text-app-muted font-mono">
-        <span>Motor esptool-js WebAssembly · Grabación en memoria Flash SPI</span>
-        <span className="text-app-orange font-semibold">100% Plug & Play</span>
+        <span>{translate("esptool-js WebAssembly Engine · SPI Flash Memory Writing")}</span>
+        <span className="text-app-orange font-semibold">{translate("100% Plug & Play")}</span>
       </div>
     </div>
   );

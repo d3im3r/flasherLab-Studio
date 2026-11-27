@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "../lib/utils";
+import { useLanguage } from "@/features/language";
 
 interface StatusBadgeProps {
   status: "idle" | "connecting" | "connected" | "flashing" | "success" | "error";
@@ -8,36 +9,38 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, text }: StatusBadgeProps) {
+  const { translate } = useLanguage();
+
   const configs = {
     idle: {
       color: "bg-app-bg text-app-muted border-app-grid",
       dot: "bg-app-muted",
-      label: "Desconectado",
+      label: translate("Disconnected"),
     },
     connecting: {
       color: "bg-app-orange/15 text-app-orange border-app-orange/40",
       dot: "bg-app-orange animate-pulse",
-      label: "Conectando...",
+      label: translate("Connecting..."),
     },
     connected: {
       color: "bg-app-green/15 text-app-green border-app-green/40",
       dot: "bg-app-green",
-      label: "Conectado",
+      label: translate("Connected"),
     },
     flashing: {
       color: "bg-app-cyan/15 text-app-cyan border-app-cyan/40",
       dot: "bg-app-cyan animate-ping",
-      label: "Flasheando...",
+      label: translate("Flashing..."),
     },
     success: {
       color: "bg-app-green/15 text-app-green border-app-green/40",
       dot: "bg-app-green",
-      label: "Exitoso",
+      label: translate("Success"),
     },
     error: {
       color: "bg-app-red/15 text-app-red border-app-red/40",
       dot: "bg-app-red",
-      label: "Error",
+      label: translate("Error"),
     },
   };
 
@@ -51,7 +54,7 @@ export function StatusBadge({ status, text }: StatusBadgeProps) {
       )}
     >
       <span className={cn("w-1.5 h-1.5 rounded-full", current.dot)} />
-      <span>{text || current.label}</span>
+      <span>{text ? translate(text) : current.label}</span>
     </span>
   );
 }

@@ -26,6 +26,7 @@ import type { FlashFileEntry } from "@/features/flasher/types";
 import { BOARDS, CATEGORIES, FIRMWARE_CATALOG } from "../catalog-data";
 import { BoardTargetId, FirmwareCategory, FirmwareItem } from "../types";
 import { loadFirmwareBinary, loadOtaFirmwareFile } from "../utils/binary-loader";
+import { useLanguage } from "@/features/language";
 
 interface FirmwareCatalogCardProps {
   onLoadBinaryToFlasher: (file: FlashFileEntry) => void;
@@ -38,6 +39,7 @@ export function FirmwareCatalogCard({
   onLoadBinaryToOta,
   onLog,
 }: FirmwareCatalogCardProps) {
+  const { translate } = useLanguage();
   const [selectedBoardId, setSelectedBoardId] =
     useState<BoardTargetId>("denky32");
   const [selectedCategory, setSelectedCategory] =
@@ -164,14 +166,14 @@ export function FirmwareCatalogCard({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-bold text-app-text">
-                Generador & Catálogo de Firmware
+                {translate("4. Firmware Generator & Catalog")}
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-app-primary/15 text-app-primary border border-app-primary/30 font-semibold">
                 Zero-Install
               </span>
             </div>
             <p className="text-xs text-app-muted">
-              Flashea firmwares precompilados de inmediato sin necesidad de toolchains locales ni compilaciones
+              {translate("Send precompiled firmwares to USB Flasher or OTA Updater")}
             </p>
           </div>
         </div>
@@ -180,12 +182,12 @@ export function FirmwareCatalogCard({
         <div className="flex items-center gap-2 flex-wrap">
           {loadedUsbItemId && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-app-cyan/15 text-app-cyan border border-app-cyan/40 font-semibold">
-              <Usb className="w-3.5 h-3.5" /> En Flasheador USB
+              <Usb className="w-3.5 h-3.5" /> {translate("In USB Flasher")}
             </span>
           )}
           {loadedOtaItemId && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-app-green/15 text-app-green border border-app-green/40 font-semibold">
-              <Wifi className="w-3.5 h-3.5" /> En OTA Wi-Fi
+              <Wifi className="w-3.5 h-3.5" /> {translate("In OTA Wi-Fi")}
             </span>
           )}
         </div>
@@ -199,7 +201,7 @@ export function FirmwareCatalogCard({
             className="text-xs sm:text-sm font-semibold text-app-text flex items-center gap-2"
           >
             <Cpu className="w-4 h-4 text-app-orange" />
-            Selecciona tu Microcontrolador:
+            {translate("Selected Target Board:")}
           </label>
           <span className="text-xs font-mono text-app-cyan bg-app-bg px-2.5 py-0.5 rounded-md border border-app-grid">
             {currentBoard.flash}
@@ -238,7 +240,7 @@ export function FirmwareCatalogCard({
       {/* Pestañas de Categoría: Alto Contraste con Indicadores y Contadores */}
       <div className="space-y-1.5">
         <div className="text-[11px] font-mono uppercase tracking-wider text-app-muted font-bold flex items-center gap-2">
-          <span>Categorías de Firmware Disponibles</span>
+          <span>{translate("Available Firmware Categories")}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5 p-2 rounded-2xl bg-app-bg/90 border border-app-grid shadow-inner">
@@ -275,10 +277,10 @@ export function FirmwareCatalogCard({
                   </div>
                   <div className="truncate text-left min-w-0 flex-1">
                     <span className="text-xs sm:text-sm font-semibold block truncate">
-                      {cat.label}
+                      {translate(cat.label)}
                     </span>
                     <span className="text-[10px] text-app-muted block truncate font-normal hidden xl:block">
-                      {categorySubtitles[cat.id]}
+                      {translate(categorySubtitles[cat.id])}
                     </span>
                   </div>
                 </div>
@@ -291,7 +293,7 @@ export function FirmwareCatalogCard({
                   }`}
                 >
                   <span className="inline xl:hidden">{count}</span>
-                  <span className="hidden xl:inline">{count} {count === 1 ? "firmware" : "firmwares"}</span>
+                  <span className="hidden xl:inline">{count} {translate(count === 1 ? "firmware" : "firmwares")}</span>
                 </span>
               </button>
             );
@@ -378,13 +380,13 @@ export function FirmwareCatalogCard({
                     {/* Lista de características clave */}
                     <div className="mt-4 pt-3.5 border-t border-app-grid/50">
                       <span className="text-xs font-bold text-app-text uppercase tracking-wider block mb-2 font-mono">
-                        Características del Firmware
+                        {translate("Firmware Features")}
                       </span>
                       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-app-muted">
                         {item.features.map((feat, idx) => (
                           <li key={idx} className="flex items-start gap-2">
                             <span className="text-app-green font-bold shrink-0 mt-0.5">✓</span>
-                            <span className="leading-snug">{feat}</span>
+                            <span className="leading-snug">{translate(feat)}</span>
                           </li>
                         ))}
                       </ul>
@@ -399,7 +401,7 @@ export function FirmwareCatalogCard({
                       className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-app-grid hover:border-app-cyan bg-app-panel text-xs font-medium text-app-text transition cursor-pointer hover:text-app-cyan"
                     >
                       <Code2 className="w-4 h-4 text-app-cyan" />
-                      <span>Ver Código Fuente C++ & Portal Cautivo</span>
+                      <span>{translate("View C++ Source Code & Captive Portal")}</span>
                     </button>
                   </div>
                 </div>
@@ -410,29 +412,29 @@ export function FirmwareCatalogCard({
                     <div className="flex items-center justify-between pb-2 border-b border-app-grid/50">
                       <span className="text-xs font-bold uppercase tracking-wider text-app-text font-mono flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-app-green" />
-                        Despliegue Rápido
+                        {translate("Quick Deployment")}
                       </span>
                       <span className="text-[11px] font-mono text-app-primary font-bold">
-                        100% Plug & Play
+                        {translate("100% Plug & Play")}
                       </span>
                     </div>
 
                     {/* Resumen de compatibilidad */}
                     <div className="space-y-2 text-xs font-mono bg-app-bg/80 p-3 rounded-xl border border-app-grid/70 text-app-muted">
                       <div className="flex justify-between">
-                        <span>Placa Destino:</span>
+                        <span>{translate("Target Board:")}</span>
                         <span className="text-app-text font-bold">{currentBoard.name}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Microcontrolador:</span>
+                        <span>{translate("Microcontroller:")}</span>
                         <span className="text-app-cyan font-semibold">{currentBoard.chip}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Flash USB:</span>
+                        <span>{translate("USB Flash:")}</span>
                         <span className="text-app-primary font-semibold">0x0000 (Merged)</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Actualización OTA:</span>
+                        <span>{translate("OTA Update:")}</span>
                         <span className="text-app-green font-semibold">Wi-Fi HTTP /update</span>
                       </div>
                     </div>
@@ -445,7 +447,7 @@ export function FirmwareCatalogCard({
                       type="button"
                       onClick={() => handleLoadToFlasher(item)}
                       disabled={isUsbLoading}
-                      title="Cargar binario unificado (0x0000) en el Flasheador Web Serial USB"
+                      title={translate("Flash via USB Serial cable with esptool-js")}
                       className={`w-full py-3 px-4 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 transition cursor-pointer shadow-md disabled:opacity-50 ${
                         isUsbLoaded
                           ? "bg-app-cyan/20 border-2 border-app-cyan text-app-cyan"
@@ -461,11 +463,11 @@ export function FirmwareCatalogCard({
                           <Usb className="w-4 h-4 text-app-cyan" />
                         )}
                         <span>
-                          {isUsbLoaded ? "✅ Cargado en Flasheador USB" : "🚀 Cargar en Flasheador USB (0x0000)"}
+                          {isUsbLoaded ? `✅ ${translate("Loaded in USB Flasher")}` : `🚀 ${translate("Load into USB Flasher (0x0000)")}`}
                         </span>
                       </div>
                       <span className="text-[10px] text-app-muted font-normal font-mono">
-                        Para flashear directamente por cable USB Serial con esptool-js
+                        {translate("Flash via USB Serial cable with esptool-js")}
                       </span>
                     </button>
 
@@ -475,7 +477,7 @@ export function FirmwareCatalogCard({
                         type="button"
                         onClick={() => handleLoadToOta(item)}
                         disabled={isOtaLoading}
-                        title="Cargar binario puro de aplicación en Actualizador Inalámbrico OTA"
+                        title={translate("Wireless update via /update endpoint without cables")}
                         className={`w-full py-3 px-4 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 transition cursor-pointer shadow-md disabled:opacity-50 ${
                           isOtaLoaded
                             ? "bg-app-green/20 border-2 border-app-green text-app-green"
@@ -491,16 +493,16 @@ export function FirmwareCatalogCard({
                             <Wifi className="w-4 h-4" />
                           )}
                           <span>
-                            {isOtaLoaded ? "✅ Cargado en Actualizador OTA" : "📡 Cargar en Actualizador OTA (Wi-Fi)"}
+                            {isOtaLoaded ? `✅ ${translate("Loaded in OTA Updater")}` : `📡 ${translate("Load into OTA Updater (Wi-Fi)")}`}
                           </span>
                         </div>
                         <span className={`text-[10px] font-normal font-mono ${isOtaLoaded ? "text-app-green" : "text-slate-900"}`}>
-                          Actualización inalámbrica sin cables vía endpoint /update
+                          {translate("Wireless update via /update endpoint without cables")}
                         </span>
                       </button>
                     ) : (
                       <div className="py-2.5 px-3 rounded-xl font-mono text-center text-xs text-app-muted bg-app-bg border border-app-grid select-none">
-                        Actualización OTA no disponible en esta variante (Solo USB)
+                        {translate("OTA update not available for this variant (USB only)")}
                       </div>
                     )}
                   </div>
@@ -600,7 +602,7 @@ export function FirmwareCatalogCard({
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-app-grid hover:border-app-cyan/60 bg-app-panel text-xs font-medium text-app-text transition cursor-pointer hover:text-app-cyan"
                   >
                     <Code2 className="w-4 h-4" />
-                    <span>Código</span>
+                    <span>{translate("Code")}</span>
                   </button>
 
                   <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
@@ -609,7 +611,7 @@ export function FirmwareCatalogCard({
                       type="button"
                       onClick={() => handleLoadToFlasher(item)}
                       disabled={isUsbLoading}
-                      title="Cargar binario unificado (0x0000) para flashear por cable USB"
+                      title={translate("Flash via USB Serial cable with esptool-js")}
                       className={`py-2 px-3 sm:px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow disabled:opacity-50 ${
                         isUsbLoaded
                           ? "bg-app-cyan/20 border border-app-cyan text-app-cyan"
@@ -624,7 +626,7 @@ export function FirmwareCatalogCard({
                         <Usb className="w-3.5 h-3.5 text-app-cyan" />
                       )}
                       <span>
-                        {isUsbLoaded ? "En Flasheador" : "A Flasheador (USB)"}
+                        {isUsbLoaded ? translate("In USB Flasher") : translate("To USB Flasher")}
                       </span>
                     </button>
 
@@ -634,7 +636,7 @@ export function FirmwareCatalogCard({
                         type="button"
                         onClick={() => handleLoadToOta(item)}
                         disabled={isOtaLoading}
-                        title="Cargar binario de aplicación para actualizar por Wi-Fi"
+                        title={translate("Wireless update via /update endpoint without cables")}
                         className={`py-2 px-3 sm:px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow disabled:opacity-50 ${
                           isOtaLoaded
                             ? "bg-app-green/20 border border-app-green text-app-green"
@@ -648,11 +650,11 @@ export function FirmwareCatalogCard({
                         ) : (
                           <Wifi className="w-3.5 h-3.5" />
                         )}
-                        <span>{isOtaLoaded ? "En OTA" : "A OTA (Wi-Fi)"}</span>
+                        <span>{isOtaLoaded ? translate("In OTA Wi-Fi") : translate("To OTA (Wi-Fi)")}</span>
                       </button>
                     ) : (
                       <span className="py-2 px-3 rounded-xl font-mono text-[11px] text-app-muted bg-app-bg border border-app-grid cursor-not-allowed select-none">
-                        Solo USB
+                        {translate("OTA update not available for this variant (USB only)")}
                       </span>
                     )}
                   </div>
@@ -665,8 +667,8 @@ export function FirmwareCatalogCard({
 
       {/* Pie de la tarjeta */}
       <div className="pt-3 border-t border-app-grid/60 flex items-center justify-between text-xs text-app-muted font-mono">
-        <span>Dual Flasheador: USB Serial (esptool-js) o Wi-Fi OTA</span>
-        <span className="text-app-orange font-semibold">100% Plug & Play</span>
+        <span>{translate("Dual Flasher: USB Serial or Wi-Fi OTA")}</span>
+        <span className="text-app-orange font-semibold">{translate("100% Plug & Play")}</span>
       </div>
 
       {/* Modal / Dialog de Código C++ y Captive Portal */}
@@ -679,10 +681,10 @@ export function FirmwareCatalogCard({
                 <Code2 className="w-5 h-5 text-app-cyan" />
                 <div>
                   <h3 className="text-sm font-semibold text-app-text">
-                    Código C++ & Helper: {previewItem.title}
+                    {translate("C++ Code & Helper")}: {previewItem.title}
                   </h3>
                   <p className="text-xs text-app-muted">
-                    Portal Cautivo:{" "}
+                    {translate("Captive Portal")}:{" "}
                     <b className="text-app-cyan">{previewItem.portalSsid}</b> (IP{" "}
                     {previewItem.portalIp})
                   </p>
@@ -715,12 +717,12 @@ export function FirmwareCatalogCard({
                 {copiedCode ? (
                   <>
                     <Check className="w-4 h-4 text-app-green" />
-                    <span className="text-app-green font-semibold">¡Copiado!</span>
+                    <span className="text-app-green font-semibold">{translate("Copied")}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-4 h-4" />
-                    <span>Copiar Código</span>
+                    <span>{translate("Copy Code")}</span>
                   </>
                 )}
               </button>
@@ -735,7 +737,7 @@ export function FirmwareCatalogCard({
                   className="px-3.5 py-2 rounded-xl border border-app-grid hover:border-app-cyan bg-app-panel text-app-text font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Usb className="w-4 h-4 text-app-cyan" />
-                  Al Flasheador USB
+                  {translate("To USB Flasher")}
                 </button>
 
                 {previewItem.otaSupported && (
@@ -748,7 +750,7 @@ export function FirmwareCatalogCard({
                     className="px-3.5 py-2 rounded-xl bg-app-primary text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer hover:bg-app-primary/90"
                   >
                     <Wifi className="w-4 h-4" />
-                    A OTA Wi-Fi
+                    {translate("To OTA (Wi-Fi)")}
                   </button>
                 )}
               </div>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { EspDeviceInfo, ConnectionState } from "../types";
 import { StatusBadge } from "@/shared/components/status-badge";
+import { useLanguage } from "@/features/language";
 
 interface DeviceConnectCardProps {
   state: ConnectionState;
@@ -32,10 +33,10 @@ interface DeviceConnectCardProps {
 }
 
 const COMMON_BAUDRATES = [
-  { rate: 115200, label: "115200 baud", desc: "Velocidad estándar y segura" },
-  { rate: 230400, label: "230400 baud", desc: "Intermedio estable" },
-  { rate: 460800, label: "460800 baud", desc: "Velocidad recomendada por esptool" },
-  { rate: 921600, label: "921600 baud", desc: "Grabación ultrarrápida" },
+  { rate: 115200, label: "115200 baud", descKey: "Standard & safe speed" },
+  { rate: 230400, label: "230400 baud", descKey: "Stable intermediate" },
+  { rate: 460800, label: "460800 baud", descKey: "Recommended by esptool" },
+  { rate: 921600, label: "921600 baud", descKey: "Ultra-fast writing" },
 ];
 
 export function DeviceConnectCard({
@@ -49,6 +50,7 @@ export function DeviceConnectCard({
   error,
   onClearError,
 }: DeviceConnectCardProps) {
+  const { translate } = useLanguage();
   const isConnected = state === "connected";
   const isConnecting = state === "connecting";
 
@@ -63,14 +65,14 @@ export function DeviceConnectCard({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm sm:text-base font-bold text-app-text">
-                1. Conexión Web Serial USB
+                {translate("1. Web Serial USB Connection")}
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-app-cyan/15 text-app-cyan border border-app-cyan/30 font-semibold">
                 Web Serial API
               </span>
             </div>
             <p className="text-xs text-app-muted">
-              Enlace USB directo con el bootloader ROM del ESP32 desde tu navegador
+              {translate("Direct USB link to the ESP32 ROM bootloader from your browser")}
             </p>
           </div>
         </div>
@@ -97,10 +99,10 @@ export function DeviceConnectCard({
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-app-red" />
             <div className="space-y-0.5">
               <span className="font-bold text-xs block text-app-red">
-                Aviso de Selección de Tarjeta
+                {translate("Board Selection Notice")}
               </span>
               <span className="text-[11px] text-app-text/90 leading-relaxed block">
-                {error}
+                {translate(error)}
               </span>
             </div>
           </div>
@@ -109,7 +111,7 @@ export function DeviceConnectCard({
               type="button"
               onClick={onClearError}
               className="p-1 rounded-md hover:bg-app-red/20 text-app-red/80 hover:text-app-red transition cursor-pointer shrink-0"
-              title="Cerrar aviso"
+              title={translate("Close notice")}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -130,7 +132,7 @@ export function DeviceConnectCard({
                   className="text-xs sm:text-sm font-semibold text-app-text flex items-center gap-2"
                 >
                   <Activity className="w-4 h-4 text-app-cyan" />
-                  Velocidad de Flasheo (Baudrate Serial):
+                  {translate("Flashing Speed (Serial Baudrate):")}
                 </label>
                 <span className="text-xs font-mono text-app-cyan bg-app-bg px-2.5 py-0.5 rounded-md border border-app-grid">
                   {baudRate} baud
@@ -159,7 +161,7 @@ export function DeviceConnectCard({
                       )}
                     </div>
                     <span className="text-[10px] text-app-muted block truncate mt-0.5 font-normal">
-                      {b.desc}
+                      {translate(b.descKey)}
                     </span>
                   </button>
                 ))}
@@ -169,7 +171,7 @@ export function DeviceConnectCard({
             {/* Chips de Compatibilidad & Hardware Soportado */}
             <div className="p-3.5 rounded-xl bg-app-bg/80 border border-app-grid text-xs space-y-2.5">
               <span className="text-xs font-bold text-app-text uppercase tracking-wider block font-mono">
-                Microcontroladores Soportados
+                {translate("Supported Microcontrollers")}
               </span>
               <div className="flex flex-wrap gap-2 text-xs font-mono">
                 <span className="px-2.5 py-1 rounded-lg bg-app-panel border border-app-grid text-app-text">
@@ -186,7 +188,7 @@ export function DeviceConnectCard({
                 </span>
               </div>
               <p className="text-[11px] text-app-muted leading-relaxed">
-                Compatible con chips de puente USB-UART estándar (CP2102, CH340, FT232, CH9102) y conexión USB-CDC nativa en chips ESP32-S3 y ESP32-C3.
+                {translate("Compatible with standard USB-UART bridge chips (CP2102, CH340, FT232, CH9102) and native USB-CDC on ESP32-S3 and ESP32-C3 chips.")}
               </p>
             </div>
           </div>
@@ -195,7 +197,7 @@ export function DeviceConnectCard({
           <div className="text-[11px] text-app-muted font-mono flex items-center gap-2 pt-2 border-t border-app-grid/50">
             <HelpCircle className="w-3.5 h-3.5 text-app-cyan shrink-0" />
             <span>
-              Si tu placa no entra en modo bootloader automáticamente, mantén pulsado el botón <b>BOOT</b> al conectar.
+              {translate("If your board does not enter bootloader mode automatically, hold the BOOT button while connecting.")}
             </span>
           </div>
         </div>
@@ -206,10 +208,10 @@ export function DeviceConnectCard({
             <div className="flex items-center justify-between pb-2 border-b border-app-grid/50">
               <span className="text-xs font-bold uppercase tracking-wider text-app-text font-mono flex items-center gap-2">
                 <Activity className="w-4 h-4 text-app-cyan" />
-                Estado del Dispositivo
+                {translate("Device Status")}
               </span>
               <span className="text-[11px] font-mono text-app-cyan font-bold">
-                {isConnected ? "Conectado" : "En Espera"}
+                {isConnected ? translate("Connected") : translate("Standby")}
               </span>
             </div>
 
@@ -218,25 +220,25 @@ export function DeviceConnectCard({
               <div className="space-y-2 text-xs font-mono bg-app-bg/80 p-3.5 rounded-xl border border-app-grid/70 text-app-muted">
                 <div className="flex justify-between items-center">
                   <span className="flex items-center gap-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-app-green" /> Modelo Chip:
+                    <Cpu className="w-3.5 h-3.5 text-app-green" /> {translate("Chip Model:")}
                   </span>
                   <span className="text-app-green font-bold">{deviceInfo.chipName}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5 text-app-cyan" /> Dirección MAC:
+                    <Hash className="w-3.5 h-3.5 text-app-cyan" /> {translate("MAC Address:")}
                   </span>
                   <span className="text-app-text font-semibold">{deviceInfo.macAddress}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="flex items-center gap-1.5">
-                    <HardDrive className="w-3.5 h-3.5 text-app-orange" /> Memoria Flash:
+                    <HardDrive className="w-3.5 h-3.5 text-app-orange" /> {translate("Flash Memory:")}
                   </span>
                   <span className="text-app-orange font-semibold">{deviceInfo.flashSize}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="flex items-center gap-1.5">
-                    <Radio className="w-3.5 h-3.5 text-app-primary" /> Frec. Cristal:
+                    <Radio className="w-3.5 h-3.5 text-app-primary" /> {translate("Crystal Freq:")}
                   </span>
                   <span className="text-app-text">{deviceInfo.crystalFreq}</span>
                 </div>
@@ -245,7 +247,7 @@ export function DeviceConnectCard({
               <div className="p-4 rounded-xl bg-app-bg/70 border border-dashed border-app-grid text-xs text-app-muted text-center space-y-2">
                 <Usb className="w-6 h-6 text-app-muted mx-auto opacity-60" />
                 <p className="leading-relaxed">
-                  Conecta tu placa ESP32 por cable USB y haz clic en el botón inferior para seleccionar el puerto COM o ttyUSB.
+                  {translate("Connect your ESP32 board via USB cable and click the button below to select the COM or ttyUSB port.")}
                 </p>
               </div>
             )}
@@ -263,11 +265,11 @@ export function DeviceConnectCard({
                 <div className="flex items-center gap-2 text-sm">
                   <Usb className="w-4 h-4" />
                   <span>
-                    {isConnecting ? "Sincronizando con ESP32..." : "🔌 Conectar ESP32 (Web Serial)"}
+                    {isConnecting ? translate("Synchronizing with ESP32...") : translate("🔌 Connect ESP32 (Web Serial)")}
                   </span>
                 </div>
                 <span className="text-[10px] font-normal font-mono opacity-80">
-                  Abre el diálogo nativo del navegador para enlazar el puerto
+                  {translate("Opens native browser dialog to pair the port")}
                 </span>
               </button>
             ) : (
@@ -278,7 +280,7 @@ export function DeviceConnectCard({
                   className="w-full py-2.5 px-4 rounded-xl bg-app-red/15 hover:bg-app-red/25 text-app-red border border-app-red/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                 >
                   <Unplug className="w-4 h-4" />
-                  <span>Desconectar Puerto Serial</span>
+                  <span>{translate("Disconnect Serial Port")}</span>
                 </button>
 
                 {onHardwareReset && (
@@ -286,10 +288,10 @@ export function DeviceConnectCard({
                     type="button"
                     onClick={onHardwareReset}
                     className="w-full py-2.5 px-4 rounded-xl bg-app-orange/15 hover:bg-app-orange/25 text-app-orange border border-app-orange/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
-                    title="Control de líneas RTS/DTR para reiniciar la placa física"
+                    title={translate("Hardware Reset")}
                   >
                     <RotateCcw className="w-4 h-4" />
-                    <span>Reset Físico de Hardware</span>
+                    <span>{translate("Hardware Reset")}</span>
                   </button>
                 )}
               </div>
@@ -301,7 +303,7 @@ export function DeviceConnectCard({
       {/* Pie de Tarjeta */}
       <div className="pt-3 border-t border-app-grid/60 flex items-center justify-between text-xs text-app-muted font-mono">
         <span>Web Serial API (Google Chrome, Microsoft Edge, Opera)</span>
-        <span className="text-app-cyan font-semibold">Enlace USB Directo</span>
+        <span className="text-app-cyan font-semibold">{translate("Direct USB Link")}</span>
       </div>
     </div>
   );
