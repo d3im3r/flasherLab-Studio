@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "flasherLab Studio · BETA 0.1",
+  title: "flasherLab Studio · BETA 0.2",
   description: "Flasheo Web Serial, compilación cloud y actualizaciones OTA para ESP32 & micro-ROS",
 };
 

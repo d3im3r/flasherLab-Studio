@@ -7,8 +7,10 @@ import { DeviceConnectCard, useEspConnection } from "@/features/connection";
 import { FlashManagerCard, type FlashFileEntry } from "@/features/flasher";
 import { SerialConsole, useSerialMonitor } from "@/features/serial-monitor";
 import { OtaCard } from "@/features/ota-update";
-import { CloudCompileCard } from "@/features/cloud-compiler";
-import { AlertTriangle, Globe } from "lucide-react";
+import { FirmwareCatalogCard } from "@/features/firmware-catalog";
+import { FactoryResetCard } from "@/features/factory-reset";
+import { AppSidebar, type AppNavTab } from "@/shared/components/app-sidebar";
+import { AlertTriangle, Globe, Terminal, Sparkles, Usb, Wifi, RotateCcw, LayoutGrid } from "lucide-react";
 
 const emptySubscribe = () => () => {};
 function getWebSerialSupported(): boolean {
@@ -21,6 +23,32 @@ function getServerSerialSupported(): boolean {
 export default function FlasherLabPage() {
   const isSupportedBrowser = useSyncExternalStore(emptySubscribe, getWebSerialSupported, getServerSerialSupported);
   const [files, setFiles] = useState<FlashFileEntry[]>([]);
+  const [otaFile, setOtaFile] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState<AppNavTab>("catalog");
+  const [terminalOpen, setTerminalOpen] = useState(true);
+
+  // Sincronización bidireccional con el hash de la URL (#flasher, #ota, #catalog, #reset, #all)
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const getTabFromHash = () => {
+        const hash = window.location.hash.replace("#", "") as AppNavTab;
+        if (["flasher", "ota", "catalog", "reset", "all"].includes(hash)) {
+          setActiveTab(hash);
+        }
+      };
+
+      getTabFromHash();
+      window.addEventListener("hashchange", getTabFromHash);
+      return () => window.removeEventListener("hashchange", getTabFromHash);
+    }
+  }, []);
+
+  const handleTabChange = (tab: AppNavTab) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined" && window.location.hash.replace("#", "") !== tab) {
+      window.location.hash = tab;
+    }
+  };
 
   // Monitor serie
   const {
@@ -46,6 +74,7 @@ export default function FlasherLabPage() {
     prepareForFlashing,
     resumeAfterFlashing,
     error: connError,
+    clearError: clearConnError,
     serialPortRef,
   } = useEspConnection(addLog);
 
@@ -62,6 +91,32 @@ export default function FlasherLabPage() {
     }
   }, [addLog]);
 
+  // Atajo Secreto Easter Egg: Ctrl + Shift + X para alternar el Modo Todo-en-Uno
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isEasterEgg =
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "x" || e.key === "X")) ||
+        (e.altKey && e.shiftKey && (e.key === "x" || e.key === "X"));
+
+      if (isEasterEgg) {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setActiveTab((prev) => (prev === "all" ? "flasher" : "all"));
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   // Manejo de archivos a flashear
   const handleAddFile = (newFile: FlashFileEntry) => {
     setFiles((prev) => [...prev.filter((f) => f.address !== newFile.address), newFile]);
@@ -76,94 +131,214 @@ export default function FlasherLabPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg text-app-text flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-app-bg text-app-text flex flex-col font-sans transition-colors duration-200">
       <Header />
 
-      <main className="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
-        {/* Aviso de navegador si no soporta Web Serial */}
-        {!isSupportedBrowser && (
-          <div className="p-4 rounded-xl bg-app-orange/15 border border-app-orange/40 text-app-orange flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-            <div className="text-xs space-y-1">
-              <p className="font-semibold text-sm">Navegador no compatible con Web Serial</p>
-              <p>
-                Para flashear directamente por USB desde el navegador sin instalar software, necesitas un navegador
-                con soporte para Web Serial como <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.
-              </p>
+      {/* Contenedor Principal: Sidebar Aside + Área de Contenido */}
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        {/* Barra Lateral Aside */}
+        <AppSidebar
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          deviceConnected={connState === "connected"}
+          flasherFilesCount={files.length}
+          otaFileLoaded={otaFile !== null}
+          terminalOpen={terminalOpen}
+          onToggleTerminal={() => setTerminalOpen((prev) => !prev)}
+          logCount={logs.length}
+        />
+
+        {/* Área de Trabajo con Scroll Controlado (Sin scroll infinito) */}
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6 flex flex-col space-y-6">
+          <div className="space-y-6 max-w-[1536px] mx-auto w-full">
+            {/* Aviso de navegador si no soporta Web Serial */}
+            {!isSupportedBrowser && (
+              <div className="p-4 rounded-xl bg-app-orange/15 border border-app-orange/40 text-app-orange flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                <div className="text-xs space-y-1">
+                  <p className="font-semibold text-sm">Navegador no compatible con Web Serial</p>
+                  <p>
+                    Para flashear directamente por USB desde el navegador sin instalar software, necesitas un navegador
+                    con soporte para Web Serial como <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Barra de Título del Módulo Activo */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-app-grid/50">
+              <div className="flex items-center gap-3">
+                {activeTab === "flasher" && <Usb className="w-5 h-5 text-app-cyan" />}
+                {activeTab === "ota" && <Wifi className="w-5 h-5 text-app-green" />}
+                {activeTab === "catalog" && <Sparkles className="w-5 h-5 text-app-orange" />}
+                {activeTab === "reset" && <RotateCcw className="w-5 h-5 text-app-red" />}
+                {activeTab === "all" && <LayoutGrid className="w-5 h-5 text-app-cyan" />}
+
+                <div>
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight text-app-text">
+                    {activeTab === "flasher" && "Flasheador Web Serial USB"}
+                    {activeTab === "ota" && "Actualizaciones Inalámbricas OTA"}
+                    {activeTab === "catalog" && "Catálogo & Generador de Firmware"}
+                    {activeTab === "reset" && "Limpiador NVS & Restaurador de Fábrica"}
+                    {activeTab === "all" && "Panel Completo (Modo Todo-en-Uno)"}
+                  </h1>
+                  <p className="text-xs text-app-muted">
+                    {activeTab === "flasher" && "Enlace USB directo, sincronización de baudrate y grabación con esptool-js."}
+                    {activeTab === "ota" && "Actualiza el firmware de tu ESP32 por Wi-Fi sin cables ni desconexiones."}
+                    {activeTab === "catalog" && "Firmwares precompilados listos para Denky32, ESP32-S3 Touch LCD y más."}
+                    {activeTab === "reset" && "Formatea la memoria flash completa o limpia particiones NVS para rescate de placas."}
+                    {activeTab === "all" && "Vista expandida con todos los módulos interactivos en pantalla."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs font-mono">
+                {activeTab === "all" && (
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-app-orange/15 border border-app-orange/40 text-app-orange text-xs font-mono">
+                    <span>Easter Egg Activo</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("flasher")}
+                      className="underline font-bold cursor-pointer hover:text-app-text"
+                    >
+                      (Volver a Módulos)
+                    </button>
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setTerminalOpen((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2 text-xs ${
+                    terminalOpen
+                      ? "bg-app-cyan/15 text-app-cyan border-app-cyan/40 font-semibold"
+                      : "bg-app-panel text-app-muted border-app-grid hover:border-app-cyan/40"
+                  }`}
+                  title="Mostrar / Ocultar Monitor Serie"
+                >
+                  <Terminal className="w-4 h-4" />
+                  <span>Terminal ({logs.length})</span>
+                </button>
+              </div>
             </div>
+
+            {/* Módulo 1: Flasheador USB (Tarjetas 1 y 2 en ancho completo) */}
+            {(activeTab === "flasher" || activeTab === "all") && (
+              <div className="space-y-6 w-full animate-fadeIn">
+                <DeviceConnectCard
+                  state={connState}
+                  deviceInfo={deviceInfo}
+                  baudRate={baudRate}
+                  onBaudRateChange={setBaudRate}
+                  onConnect={connect}
+                  onDisconnect={disconnect}
+                  onHardwareReset={hardwareReset}
+                  error={connError}
+                  onClearError={clearConnError}
+                />
+
+                <FlashManagerCard
+                  isConnected={connState === "connected"}
+                  getPort={() => serialPortRef.current}
+                  prepareForFlashing={prepareForFlashing}
+                  resumeAfterFlashing={resumeAfterFlashing}
+                  baudRate={baudRate}
+                  onLog={(msg, type) => addLog(msg, type || "system")}
+                  files={files}
+                  onAddFile={handleAddFile}
+                  onRemoveFile={handleRemoveFile}
+                  onUpdateAddress={handleUpdateAddress}
+                  onHardwareReset={hardwareReset}
+                />
+              </div>
+            )}
+
+            {/* Módulo 2: Actualizador OTA (Tarjeta 3 en ancho completo) */}
+            {activeTab === "ota" && (
+              <div className="w-full animate-fadeIn">
+                <OtaCard
+                  onLog={(msg) => addLog(msg, "system")}
+                  selectedFile={otaFile}
+                  onFileChange={setOtaFile}
+                />
+              </div>
+            )}
+
+            {/* Módulo 3: Catálogo Zero-Install (Tarjeta 4 en ancho completo) */}
+            {activeTab === "catalog" && (
+              <div className="w-full animate-fadeIn">
+                <FirmwareCatalogCard
+                  onLoadBinaryToFlasher={handleAddFile}
+                  onLoadBinaryToOta={setOtaFile}
+                  onLog={(msg) => addLog(msg, "system")}
+                />
+              </div>
+            )}
+
+            {/* Módulo 4: Restaurador NVS (Tarjeta 5 en ancho completo) */}
+            {activeTab === "reset" && (
+              <div className="w-full animate-fadeIn">
+                <FactoryResetCard
+                  isConnected={connState === "connected"}
+                  getPort={() => serialPortRef.current}
+                  prepareForFlashing={prepareForFlashing}
+                  resumeAfterFlashing={resumeAfterFlashing}
+                  baudRate={baudRate}
+                  onLoadBinaryToFlasher={handleAddFile}
+                  onLog={(msg, type) => addLog(msg, type || "system")}
+                  onHardwareReset={hardwareReset}
+                />
+              </div>
+            )}
+
+            {/* Si está en modo Easter Egg "all", muestra las demás tarjetas en orden y ancho completo */}
+            {activeTab === "all" && (
+              <div className="space-y-6 w-full animate-fadeIn">
+                <OtaCard
+                  onLog={(msg) => addLog(msg, "system")}
+                  selectedFile={otaFile}
+                  onFileChange={setOtaFile}
+                />
+
+                <FirmwareCatalogCard
+                  onLoadBinaryToFlasher={handleAddFile}
+                  onLoadBinaryToOta={setOtaFile}
+                  onLog={(msg) => addLog(msg, "system")}
+                />
+
+                <FactoryResetCard
+                  isConnected={connState === "connected"}
+                  getPort={() => serialPortRef.current}
+                  prepareForFlashing={prepareForFlashing}
+                  resumeAfterFlashing={resumeAfterFlashing}
+                  baudRate={baudRate}
+                  onLoadBinaryToFlasher={handleAddFile}
+                  onLog={(msg, type) => addLog(msg, type || "system")}
+                  onHardwareReset={hardwareReset}
+                />
+              </div>
+            )}
           </div>
-        )}
 
-        {/* Encabezado de sección al estilo microROS Studio */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-app-text">ESP32 Flasher & OTA Lab</h1>
-            <p className="mt-1 text-xs text-app-muted">
-              Flashea firmwares binarios por Web Serial, compila en la nube y actualiza tu microcontrolador directamente en el navegador.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-mono text-app-muted">
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-app-panel border border-app-grid">
-              <Globe className="w-3.5 h-3.5 text-app-cyan" />
-              <span>Chromium Native</span>
-            </span>
-          </div>
-        </div>
-
-        {/* Fila 1: Conexión y Flasheo Web Serial */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <DeviceConnectCard
-            state={connState}
-            deviceInfo={deviceInfo}
-            baudRate={baudRate}
-            onBaudRateChange={setBaudRate}
-            onConnect={connect}
-            onDisconnect={disconnect}
-            onHardwareReset={hardwareReset}
-            error={connError}
-          />
-
-          <FlashManagerCard
-            isConnected={connState === "connected"}
-            getPort={() => serialPortRef.current}
-            prepareForFlashing={prepareForFlashing}
-            resumeAfterFlashing={resumeAfterFlashing}
-            baudRate={baudRate}
-            onLog={(msg, type) => addLog(msg, type || "system")}
-            files={files}
-            onAddFile={handleAddFile}
-            onRemoveFile={handleRemoveFile}
-            onUpdateAddress={handleUpdateAddress}
-            onHardwareReset={hardwareReset}
-          />
-        </div>
-
-        {/* Fila 2: OTA y Compilador Nube */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <OtaCard onLog={(msg) => addLog(msg, "system")} />
-
-          <CloudCompileCard
-            onLoadBinaryToFlasher={handleAddFile}
-            onLog={(msg) => addLog(msg, "system")}
-          />
-        </div>
-
-        {/* Fila 3: Consola y Monitor Serie en Vivo */}
-        <div>
-          <SerialConsole
-            logs={logs}
-            onClear={clearLogs}
-            onExport={exportLogs}
-            autoScroll={autoScroll}
-            onToggleAutoScroll={setAutoScroll}
-            containerRef={logContainerRef}
-            onSendCommand={sendSerialCommand}
-          />
-        </div>
-      </main>
+          {/* Consola Terminal Serie Dockeada (Colapsable) */}
+          {terminalOpen && (
+            <div className="max-w-[1536px] mx-auto w-full pt-4 animate-fadeIn">
+              <SerialConsole
+                logs={logs}
+                onClear={clearLogs}
+                onExport={exportLogs}
+                autoScroll={autoScroll}
+                onToggleAutoScroll={setAutoScroll}
+                containerRef={logContainerRef}
+                onSendCommand={sendSerialCommand}
+              />
+            </div>
+          )}
+        </main>
+      </div>
 
       <footer className="border-t border-app-grid/60 bg-app-panel px-4 lg:px-8 py-3 text-xs text-app-muted font-mono transition-colors duration-200">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-[1536px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <BrandSignature className="h-4 w-auto shrink-0" />
             <span className="text-app-muted/60">/</span>

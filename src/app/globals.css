@@ -1,32 +1,89 @@
 @import "tailwindcss";
 
-:root {
-  --app-bg: #0B1727;
-  --app-panel: #101E30;
-  --app-grid: #35516B;
-  --app-text: #FFFFFF;
-  --app-muted: #A5B4C7;
-  --app-green: #4ADE80;
-  --app-cyan: #22D3EE;
-  --app-orange: #FFAD35;
-  --app-red: #FB7185;
+:root, .dark {
+  /* Invincible Theme - Dark (exact values from microROS Studio) */
+  --background: oklch(0.2077 0.0398 265.7549);
+  --foreground: oklch(0.9842 0.0034 247.8575);
+  --card: oklch(0.2795 0.0368 260.0310);
+  --card-foreground: oklch(0.9842 0.0034 247.8575);
+  --popover: oklch(0.2795 0.0368 260.0310);
+  --popover-foreground: oklch(0.9842 0.0034 247.8575);
+  --primary: oklch(0.8606 0.1731 91.9357);
+  --primary-foreground: oklch(0.2077 0.0398 265.7549);
+  --secondary: oklch(0.5461 0.2152 262.8809);
+  --secondary-foreground: oklch(1.0000 0 0);
+  --muted: oklch(0.3717 0.0392 257.2870);
+  --muted-foreground: oklch(0.7107 0.0351 256.7878);
+  --accent: oklch(0.6368 0.2078 25.3313);
+  --accent-foreground: oklch(1.0000 0 0);
+  --destructive: oklch(0.5771 0.2152 27.3250);
+  --destructive-foreground: oklch(1.0000 0 0);
+  --border: oklch(0.3717 0.0392 257.2870);
+  --input: oklch(0.2795 0.0368 260.0310);
+  --ring: oklch(0.8606 0.1731 91.9357);
+  --sidebar: oklch(0.1288 0.0406 264.6952);
+  --sidebar-foreground: oklch(0.9842 0.0034 247.8575);
+  --sidebar-border: oklch(0.2795 0.0368 260.0310);
+
+  /* flasherLab mapped tokens */
+  --app-bg: oklch(0.2077 0.0398 265.7549);
+  --app-panel: oklch(0.2795 0.0368 260.0310);
+  --app-panel-subtle: oklch(0.235 0.038 263);
+  --app-grid: oklch(0.3717 0.0392 257.2870);
+  --app-text: oklch(0.9842 0.0034 247.8575);
+  --app-muted: oklch(0.7107 0.0351 256.7878);
+  --app-green: oklch(0.7227 0.1920 149.5793);
+  --app-cyan: oklch(0.78 0.14 205);
+  --app-orange: oklch(0.6368 0.2078 25.3313);
+  --app-red: oklch(0.5771 0.2152 27.3250);
+  --app-primary: oklch(0.8606 0.1731 91.9357);
+  --app-secondary: oklch(0.5461 0.2152 262.8809);
 }
 
 [data-theme="light"], .light {
-  --app-bg: #F4F7FB;
-  --app-panel: #FFFFFF;
-  --app-grid: #CBD5E1;
-  --app-text: #172B45;
-  --app-muted: #64748B;
-  --app-green: #16A34A;
-  --app-cyan: #0891B2;
-  --app-orange: #D97706;
-  --app-red: #DC4660;
+  /* Invincible Theme - Light (exact values from microROS Studio) */
+  --background: oklch(0.9816 0.0017 247.8390);
+  --foreground: oklch(0.2178 0 0);
+  --card: oklch(1.0000 0 0);
+  --card-foreground: oklch(0.2178 0 0);
+  --popover: oklch(1.0000 0 0);
+  --popover-foreground: oklch(0.2178 0 0);
+  --primary: oklch(0.8606 0.1731 91.9357);
+  --primary-foreground: oklch(0.3791 0.1378 265.5222);
+  --secondary: oklch(0.3791 0.1378 265.5222);
+  --secondary-foreground: oklch(1.0000 0 0);
+  --muted: oklch(0.7848 0.0559 256.1493);
+  --muted-foreground: oklch(0.2290 0.0459 21.2977);
+  --accent: oklch(0.6368 0.2078 25.3313);
+  --accent-foreground: oklch(1.0000 0 0);
+  --destructive: oklch(0.4437 0.1613 26.8994);
+  --destructive-foreground: oklch(1.0000 0 0);
+  --border: oklch(0.6050 0.0024 17.2244);
+  --input: oklch(1.0000 0 0);
+  --ring: oklch(0.3791 0.1378 265.5222);
+  --sidebar: oklch(0.96 0.008 260);
+  --sidebar-foreground: oklch(0.2178 0 0);
+  --sidebar-border: oklch(0.7848 0.0559 256.1493);
+
+  /* flasherLab mapped tokens */
+  --app-bg: oklch(0.9816 0.0017 247.8390);
+  --app-panel: oklch(1.0000 0 0);
+  --app-panel-subtle: oklch(0.95 0.01 260);
+  --app-grid: oklch(0.7848 0.0559 256.1493);
+  --app-text: oklch(0.2178 0 0);
+  --app-muted: oklch(0.4437 0.1613 26.8994);
+  --app-green: oklch(0.55 0.18 145);
+  --app-cyan: oklch(0.45 0.15 220);
+  --app-orange: oklch(0.6368 0.2078 25.3313);
+  --app-red: oklch(0.4437 0.1613 26.8994);
+  --app-primary: oklch(0.8606 0.1731 91.9357);
+  --app-secondary: oklch(0.3791 0.1378 265.5222);
 }
 
 @theme {
   --color-app-bg: var(--app-bg);
   --color-app-panel: var(--app-panel);
+  --color-app-panel-subtle: var(--app-panel-subtle);
   --color-app-grid: var(--app-grid);
   --color-app-text: var(--app-text);
   --color-app-muted: var(--app-muted);
@@ -34,6 +91,8 @@
   --color-app-cyan: var(--app-cyan);
   --color-app-orange: var(--app-orange);
   --color-app-red: var(--app-red);
+  --color-app-primary: var(--app-primary);
+  --color-app-secondary: var(--app-secondary);
 }
 
 body {

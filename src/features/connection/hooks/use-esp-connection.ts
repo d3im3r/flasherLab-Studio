@@ -188,12 +188,23 @@ export function useEspConnection(onLog?: (msg: string, type?: "stdout" | "system
 
       startReader(serialPort);
     } catch (err: unknown) {
-      console.error(err);
+      const errName = err instanceof Error ? err.name : "";
       const errMsg = err instanceof Error ? err.message : String(err);
-      if (errMsg.includes("No port selected") || errMsg.includes("User cancelled")) {
-        log("[WebSerial] Selección de puerto cancelada por el usuario.", "system");
+      const isUserCancellation =
+        errName === "NotFoundError" ||
+        errMsg.includes("No port selected") ||
+        errMsg.includes("User cancelled") ||
+        errMsg.includes("canceled");
+
+      if (isUserCancellation) {
+        // Evitamos llamar a console.error para no disparar el overlay de desarrollo de Next.js
+        setError(
+          "No se seleccionó ninguna tarjeta ESP32. Por favor haz clic en 'Conectar ESP32' y selecciona el puerto serie USB en la ventana emergente."
+        );
         setState("disconnected");
+        log("[WebSerial] Selección de puerto cancelada o sin tarjeta seleccionada.", "system");
       } else {
+        console.warn("[WebSerial] Fallo de conexión:", err);
         setError(errMsg);
         setState("error");
         log(`[WebSerial Error] ${errMsg}`, "error");
@@ -252,6 +263,10 @@ export function useEspConnection(onLog?: (msg: string, type?: "stdout" | "system
     }
   }, [baudRate, log, startReader]);
 
+  const clearError = useCallback(() => {
+    setError(null);
+  }, []);
+
   return {
     state,
     deviceInfo,
@@ -264,6 +279,7 @@ export function useEspConnection(onLog?: (msg: string, type?: "stdout" | "system
     prepareForFlashing,
     resumeAfterFlashing,
     error,
+    clearError,
     serialPortRef,
     esploaderRef,
     transportRef,

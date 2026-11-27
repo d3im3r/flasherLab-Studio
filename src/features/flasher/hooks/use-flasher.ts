@@ -202,11 +202,29 @@ export function useFlasher({
 
       return true;
     } catch (err: unknown) {
-      console.error("Flasher error:", err);
+      const errName = err instanceof Error ? err.name : "";
       const errMsg = err instanceof Error ? err.message : String(err);
-      setError(errMsg);
+      const isCancellation =
+        errName === "NotFoundError" ||
+        errMsg.includes("No port selected") ||
+        errMsg.includes("User cancelled") ||
+        errMsg.includes("canceled");
+
+      if (!isCancellation) {
+        console.warn("Flasher warning/error:", err);
+      }
+      setError(
+        isCancellation
+          ? "No se seleccionó ningún puerto COM/USB para flashear."
+          : errMsg
+      );
       setStatus("error");
-      log(`[Flasher Error] ${errMsg}`, "error");
+      log(
+        isCancellation
+          ? "[Flasher] Selección de puerto cancelada por el usuario."
+          : `[Flasher Error] ${errMsg}`,
+        isCancellation ? "system" : "error"
+      );
 
       if (activeTransport) {
         try {

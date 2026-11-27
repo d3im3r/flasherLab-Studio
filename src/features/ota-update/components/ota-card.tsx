@@ -1,11 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Wifi, Upload, CheckCircle, AlertCircle, Code, ChevronDown, ChevronUp, Copy, Check, Radio, AlertTriangle } from "lucide-react";
+import {
+  Wifi,
+  Upload,
+  CheckCircle,
+  AlertCircle,
+  Code,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Check,
+  Radio,
+  AlertTriangle,
+  Globe,
+  ShieldCheck,
+  CheckCircle2,
+  HardDrive,
+  Activity,
+  Layers,
+} from "lucide-react";
 import { useOta } from "../hooks/use-ota";
+import { formatBytes } from "@/shared/lib/utils";
 
 interface OtaCardProps {
   onLog: (msg: string, type?: "stdout" | "system" | "error") => void;
+  selectedFile?: File | null;
+  onFileChange?: (file: File | null) => void;
 }
 
 const ESP32_OTA_CODE_SNIPPET = `// === Código OTA para añadir a tu sketch de Arduino / PlatformIO con micro-ROS ===
@@ -62,23 +83,38 @@ void setupOTA() {
 // otaServer.handleClient();
 `;
 
-export function OtaCard({ onLog }: OtaCardProps) {
+export function OtaCard({
+  onLog,
+  selectedFile: propsSelectedFile,
+  onFileChange,
+}: OtaCardProps) {
   const [ip, setIp] = useState("192.168.1.19");
   const [endpoint, setEndpoint] = useState("/update");
   const [useProxy, setUseProxy] = useState(true);
   const [showCodeGuide, setShowCodeGuide] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [pingStatus, setPingStatus] = useState<"idle" | "checking" | "online" | "offline">("idle");
+  const [localFile, setLocalFile] = useState<File | null>(null);
+  const [pingStatus, setPingStatus] = useState<
+    "idle" | "checking" | "online" | "offline"
+  >("idle");
+
+  const currentFile =
+    propsSelectedFile !== undefined ? propsSelectedFile : localFile;
+  const setFile = (f: File | null) => {
+    setLocalFile(f);
+    onFileChange?.(f);
+  };
 
   const { status, percentage, error, uploadOta } = useOta(onLog);
   const isUploading = status === "uploading";
 
-  const isMergedFile = Boolean(selectedFile && selectedFile.name.toLowerCase().includes("merged"));
+  const isMergedFile = Boolean(
+    currentFile && currentFile.name.toLowerCase().includes("merged")
+  );
 
   const handleStartOta = async () => {
-    if (!selectedFile) return;
-    await uploadOta(ip, selectedFile, endpoint, useProxy);
+    if (!currentFile) return;
+    await uploadOta(ip, currentFile, endpoint, useProxy);
   };
 
   const handleCopyCode = async () => {
@@ -92,14 +128,22 @@ export function OtaCard({ onLog }: OtaCardProps) {
     setPingStatus("checking");
     const cleanIp = ip.trim().replace(/^http:\/\//, "").replace(/\/$/, "");
     try {
-      const res = await fetch(`/api/ota?target=${encodeURIComponent(`http://${cleanIp}/`)}`);
+      const res = await fetch(
+        `/api/ota?target=${encodeURIComponent(`http://${cleanIp}/`)}`
+      );
       const data = await res.json();
       if (data.online) {
         setPingStatus("online");
-        onLog(`[OTA] ESP32 respondiendo correctamente en http://${cleanIp}/`, "system");
+        onLog(
+          `[OTA] ESP32 respondiendo correctamente en http://${cleanIp}/`,
+          "system"
+        );
       } else {
         setPingStatus("offline");
-        onLog(`[OTA Error] No se pudo conectar con el ESP32 en ${cleanIp}.`, "error");
+        onLog(
+          `[OTA Error] No se pudo conectar con el ESP32 en ${cleanIp}.`,
+          "error"
+        );
       }
     } catch {
       setPingStatus("offline");
@@ -108,194 +152,331 @@ export function OtaCard({ onLog }: OtaCardProps) {
   };
 
   return (
-    <div className="rounded-xl border border-app-grid bg-app-panel p-5 shadow-xl backdrop-blur flex flex-col justify-between h-full">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-app-grid/60">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-app-cyan/15 border border-app-cyan/30 flex items-center justify-center text-app-cyan">
-              <Wifi className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-app-text">3. Actualizaciones OTA (Wi-Fi)</h2>
-              <p className="text-xs text-app-muted">Actualización sin cables en tu red local</p>
-            </div>
+    <div className="rounded-2xl border border-app-grid bg-app-panel p-4 sm:p-6 lg:p-7 shadow-xl backdrop-blur flex flex-col space-y-6 w-full">
+      {/* Barra Superior de Estado y Título */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-app-grid/60">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-app-green/15 border border-app-green/30 flex items-center justify-center text-app-green shrink-0 shadow-sm">
+            <Wifi className="w-5 h-5" />
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCodeGuide(!showCodeGuide)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-app-grid bg-app-bg hover:bg-app-panel text-[11px] font-mono text-app-muted hover:text-app-text transition cursor-pointer"
-              title="Ver código C++ para el ESP32"
-            >
-              <Code className="w-3.5 h-3.5 text-app-cyan" />
-              <span>Código ESP32</span>
-              {showCodeGuide ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-            </button>
-
-            {status === "success" && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-app-green/15 text-app-green border border-app-green/40 font-semibold">
-                <CheckCircle className="w-3.5 h-3.5" /> OTA OK
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm sm:text-base font-bold text-app-text">
+                3. Actualizaciones Inalámbricas OTA
               </span>
-            )}
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-app-green/15 text-app-green border border-app-green/30 font-semibold">
+                Wi-Fi Local
+              </span>
+            </div>
+            <p className="text-xs text-app-muted">
+              Actualización de firmware sin cables ni desconexión USB vía endpoint HTTP POST
+            </p>
           </div>
         </div>
 
-        {/* Guía Desplegable con Código para el ESP32 */}
-        {showCodeGuide && (
-          <div className="mt-3 p-3 rounded-lg bg-app-bg border border-app-grid/80 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-app-text font-mono text-[11px]">
-                Código Arduino / PlatformIO para habilitar OTA:
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="flex items-center gap-1 text-[11px] font-mono text-app-cyan hover:underline cursor-pointer"
-              >
-                {copied ? <Check className="w-3 h-3 text-app-green" /> : <Copy className="w-3 h-3" />}
-                <span>{copied ? "Copiado" : "Copiar"}</span>
-              </button>
-            </div>
-            <pre className="text-[10px] font-mono bg-app-panel p-2.5 rounded border border-app-grid/50 overflow-x-auto text-app-muted max-h-48 leading-relaxed">
-              {ESP32_OTA_CODE_SNIPPET}
-            </pre>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCodeGuide(!showCodeGuide)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-app-grid bg-app-bg hover:bg-app-panel text-xs font-mono text-app-muted hover:text-app-text transition cursor-pointer"
+            title="Ver código C++ para el ESP32"
+          >
+            <Code className="w-3.5 h-3.5 text-app-cyan" />
+            <span>Código ESP32</span>
+            {showCodeGuide ? (
+              <ChevronUp className="w-3 h-3" />
+            ) : (
+              <ChevronDown className="w-3 h-3" />
+            )}
+          </button>
 
-        {error && (
-          <div className="mt-4 p-3 rounded-lg bg-app-red/15 border border-app-red/30 text-app-red text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="mt-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="sm:col-span-2">
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="esp32-ip" className="block text-xs text-app-muted">IP Local del ESP32:</label>
-                <button
-                  type="button"
-                  onClick={handleCheckConnection}
-                  disabled={pingStatus === "checking" || !ip.trim()}
-                  className="text-[10px] font-mono text-app-cyan hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <Radio className="w-3 h-3" />
-                  <span>
-                    {pingStatus === "checking"
-                      ? "Verificando..."
-                      : pingStatus === "online"
-                      ? "En línea ✓"
-                      : pingStatus === "offline"
-                      ? "No responde ✗"
-                      : "Verificar conexión"}
-                  </span>
-                </button>
-              </div>
-              <input
-                id="esp32-ip"
-                type="text"
-                value={ip}
-                onChange={(e) => {
-                  setIp(e.target.value);
-                  setPingStatus("idle");
-                }}
-                placeholder="192.168.1.19"
-                className="w-full bg-app-bg border border-app-grid rounded px-3 py-1.5 text-app-text text-xs font-mono focus:border-app-cyan focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="ota-endpoint" className="block text-xs text-app-muted mb-1">Endpoint:</label>
-              <input
-                id="ota-endpoint"
-                type="text"
-                value={endpoint}
-                onChange={(e) => setEndpoint(e.target.value)}
-                placeholder="/update"
-                className="w-full bg-app-bg border border-app-grid rounded px-3 py-1.5 text-app-text text-xs font-mono focus:border-app-cyan focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <span className="block text-xs text-app-muted">Archivo Firmware para OTA (.bin):</span>
-              <span className="text-[10px] text-app-muted font-mono">Usa <strong>firmware.bin</strong>, no merged</span>
-            </div>
-            <label className="flex items-center justify-between gap-2 w-full py-2.5 px-3.5 rounded-xl bg-app-bg border border-dashed border-app-grid hover:border-app-cyan cursor-pointer text-xs text-app-text transition">
-              <span className="truncate">
-                {selectedFile ? selectedFile.name : "Seleccionar firmware.bin..."}
-              </span>
-              <Upload className="w-4 h-4 text-app-cyan shrink-0" />
-              <input
-                type="file"
-                accept=".bin"
-                onChange={(e) => {
-                  if (e.target.files?.[0]) setSelectedFile(e.target.files[0]);
-                }}
-                className="hidden"
-              />
-            </label>
-          </div>
-
-          {/* Advertencia si el usuario selecciona firmware-merged.bin para OTA */}
-          {isMergedFile && (
-            <div className="p-3 rounded-lg bg-app-orange/15 border border-app-orange/40 text-app-orange text-xs flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-semibold text-[11px]">Archivo incompatible con OTA detectado</p>
-                <p className="text-[11px] leading-relaxed text-app-muted">
-                  Has seleccionado un archivo <code>merged</code> (volcado total de 4MB con bootloader y particiones).
-                  Para actualizar por Wi-Fi debes seleccionar el archivo <strong>firmware.bin</strong> ubicado en:
-                  <br />
-                  <code className="text-app-text">.pio/build/denky32/firmware.bin</code>
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Opción de Proxy Local */}
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="ota-proxy"
-              checked={useProxy}
-              onChange={(e) => setUseProxy(e.target.checked)}
-              disabled={isUploading}
-              className="rounded border-app-grid text-app-cyan focus:ring-0 bg-app-bg cursor-pointer"
-            />
-            <label htmlFor="ota-proxy" className="text-xs text-app-muted cursor-pointer select-none">
-              Usar Proxy Local (recomendado, elude bloqueos de CORS y red privada en Chrome)
-            </label>
-          </div>
-
-          {isUploading && (
-            <div className="space-y-1.5 p-3 rounded-lg bg-app-bg border border-app-cyan/40">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-app-cyan">Enviando por Wi-Fi...</span>
-                <span className="font-bold text-app-cyan">{percentage}%</span>
-              </div>
-              <div className="w-full bg-app-panel rounded-full h-2.5 overflow-hidden border border-app-grid">
-                <div
-                  className="bg-gradient-to-r from-app-cyan to-app-green h-2.5 rounded-full transition-all duration-150"
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
-            </div>
+          {status === "success" && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-app-green/15 text-app-green border border-app-green/40 font-semibold">
+              <CheckCircle className="w-3.5 h-3.5" /> OTA OK
+            </span>
           )}
         </div>
       </div>
 
-      <div className="mt-5 pt-3 border-t border-app-grid/60">
-        <button
-          onClick={handleStartOta}
-          disabled={!selectedFile || isUploading || !ip.trim() || isMergedFile}
-          className="w-full py-3 px-4 rounded-xl bg-app-cyan hover:bg-app-cyan/90 active:bg-app-cyan/80 text-[#0B1727] font-bold text-xs flex items-center justify-center gap-2 transition shadow-[0_0_20px_rgba(8,145,178,0.25)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-        >
-          <Wifi className="w-4 h-4" />
-          {isUploading ? `Cargando OTA (${percentage}%)...` : "Actualizar Firmware por Wi-Fi"}
-        </button>
+      {/* Guía Desplegable con Código para el ESP32 */}
+      {showCodeGuide && (
+        <div className="p-4 rounded-xl bg-app-bg border border-app-grid text-xs space-y-2.5 animate-fadeIn">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-app-text font-mono text-xs">
+              Código Arduino / PlatformIO para habilitar el servidor OTA:
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="flex items-center gap-1.5 text-xs font-mono text-app-cyan hover:underline cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-app-green" />
+                  <span className="text-app-green font-semibold">Copiado</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copiar Código</span>
+                </>
+              )}
+            </button>
+          </div>
+          <pre className="text-[11px] font-mono bg-[#08101a] text-gray-200 p-3 rounded-lg border border-app-grid/50 overflow-x-auto max-h-52 leading-relaxed">
+            {ESP32_OTA_CODE_SNIPPET}
+          </pre>
+        </div>
+      )}
+
+      {/* Alerta de Error OTA */}
+      {error && (
+        <div className="p-3.5 rounded-xl bg-app-red/15 border border-app-red/30 text-app-red text-xs flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span className="leading-relaxed">{error}</span>
+        </div>
+      )}
+
+      {/* Estructura Showcase 12 Columnas (Exacta a Tarjeta 4) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Columna Izquierda: Parámetros de Red, Archivo y Opciones (7 Cols) */}
+        <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+          <div className="space-y-4">
+            {/* IP y Endpoint en Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="esp32-ip"
+                    className="text-xs font-semibold text-app-text flex items-center gap-1.5"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-app-cyan" />
+                    IP Local del ESP32:
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleCheckConnection}
+                    disabled={pingStatus === "checking" || !ip.trim()}
+                    className="text-[11px] font-mono text-app-cyan hover:underline cursor-pointer flex items-center gap-1"
+                  >
+                    <Radio className="w-3 h-3" />
+                    <span>
+                      {pingStatus === "checking"
+                        ? "Verificando..."
+                        : pingStatus === "online"
+                        ? "En línea ✓"
+                        : pingStatus === "offline"
+                        ? "No responde ✗"
+                        : "Verificar conexión (Ping)"}
+                    </span>
+                  </button>
+                </div>
+                <input
+                  id="esp32-ip"
+                  type="text"
+                  value={ip}
+                  onChange={(e) => {
+                    setIp(e.target.value);
+                    setPingStatus("idle");
+                  }}
+                  placeholder="192.168.1.19"
+                  className="w-full bg-app-bg border border-app-grid rounded-xl px-3.5 py-2.5 text-app-text text-xs font-mono focus:border-app-cyan focus:outline-none transition shadow-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="ota-endpoint"
+                  className="text-xs font-semibold text-app-text block"
+                >
+                  Endpoint OTA:
+                </label>
+                <input
+                  id="ota-endpoint"
+                  type="text"
+                  value={endpoint}
+                  onChange={(e) => setEndpoint(e.target.value)}
+                  placeholder="/update"
+                  className="w-full bg-app-bg border border-app-grid rounded-xl px-3.5 py-2.5 text-app-text text-xs font-mono focus:border-app-cyan focus:outline-none transition shadow-sm"
+                />
+              </div>
+            </div>
+
+            {/* Selector de Archivo Firmware OTA */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-app-text flex items-center gap-1.5">
+                  <Upload className="w-3.5 h-3.5 text-app-green" />
+                  Archivo Binario de Aplicación (.bin):
+                </span>
+                <span className="text-[11px] text-app-muted font-mono">
+                  Usa <b>firmware.bin</b> (binario de app, no merged)
+                </span>
+              </div>
+
+              <label className="flex items-center justify-between gap-3 w-full py-3 px-4 rounded-xl bg-app-bg border border-dashed border-app-grid hover:border-app-green cursor-pointer text-xs text-app-text transition shadow-sm">
+                <span className="truncate font-mono">
+                  {currentFile ? currentFile.name : "Seleccionar firmware.bin..."}
+                </span>
+                <Upload className="w-4 h-4 text-app-green shrink-0" />
+                <input
+                  type="file"
+                  accept=".bin"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) setFile(e.target.files[0]);
+                  }}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {/* Advertencia si el usuario selecciona firmware-merged.bin */}
+            {isMergedFile && (
+              <div className="p-3.5 rounded-xl bg-app-orange/15 border border-app-orange/40 text-app-orange text-xs flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-semibold text-xs">
+                    Archivo incompatible con OTA detectado
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-app-muted">
+                    Has seleccionado una imagen <code>merged</code> (volcado total de 4MB con bootloader y particiones).
+                    Para actualizar por Wi-Fi debes seleccionar el archivo <strong>firmware.bin</strong> puro de aplicación.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Checkbox Proxy Local */}
+            <div className="pt-1">
+              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-app-muted hover:text-app-text select-none">
+                <input
+                  type="checkbox"
+                  id="ota-proxy"
+                  checked={useProxy}
+                  onChange={(e) => setUseProxy(e.target.checked)}
+                  disabled={isUploading}
+                  className="rounded border-app-grid text-app-green focus:ring-0 bg-app-bg cursor-pointer"
+                />
+                <span>
+                  Usar <b>Proxy Local flasherLab</b> (recomendado, elude bloqueos de CORS y redes privadas en Chrome/Edge)
+                </span>
+              </label>
+            </div>
+          </div>
+
+          {/* Tips OTA */}
+          <div className="text-[11px] text-app-muted font-mono flex items-center gap-2 pt-2 border-t border-app-grid/50">
+            <Radio className="w-3.5 h-3.5 text-app-green shrink-0" />
+            <span>
+              Asegúrate de que tu ordenador y el ESP32 estén conectados a la misma red Wi-Fi o al punto de acceso <b>flasherLab-Setup</b>.
+            </span>
+          </div>
+        </div>
+
+        {/* Columna Derecha: Panel de Despliegue Inalámbrico & Acción (5 Cols) */}
+        <div className="lg:col-span-5 flex flex-col justify-between bg-app-panel rounded-2xl border border-app-grid p-4 sm:p-5 space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-app-grid/50">
+              <span className="text-xs font-bold uppercase tracking-wider text-app-text font-mono flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-app-green" />
+                Despliegue Inalámbrico
+              </span>
+              <span className="text-[11px] font-mono text-app-green font-bold">
+                Wi-Fi OTA
+              </span>
+            </div>
+
+            {/* Resumen Técnico */}
+            <div className="space-y-2 text-xs font-mono bg-app-bg/80 p-3.5 rounded-xl border border-app-grid/70 text-app-muted">
+              <div className="flex justify-between items-center">
+                <span>Dirección IP:</span>
+                <span className="text-app-text font-bold">{ip || "Sin asignar"}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Endpoint OTA:</span>
+                <span className="text-app-cyan font-semibold">{endpoint}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Archivo Binario:</span>
+                <span className="text-app-text font-bold truncate max-w-[160px]">
+                  {currentFile ? currentFile.name : "Ninguno"}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Tamaño Binario:</span>
+                <span className="text-app-green font-semibold">
+                  {currentFile ? formatBytes(currentFile.size) : "0 KB"}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Proxy Anti-CORS:</span>
+                <span className="text-app-primary font-semibold">
+                  {useProxy ? "Activado (Localhost)" : "Directo"}
+                </span>
+              </div>
+            </div>
+
+            {/* Barra de Progreso OTA en Vivo */}
+            {isUploading && (
+              <div className="space-y-2 p-3.5 rounded-xl bg-app-bg border border-app-green/40 animate-fadeIn">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-app-green font-semibold">
+                    Enviando bloques de firmware por Wi-Fi...
+                  </span>
+                  <span className="font-bold text-app-green text-sm">{percentage}%</span>
+                </div>
+                <div className="w-full bg-app-panel rounded-full h-3 overflow-hidden border border-app-grid">
+                  <div
+                    className="bg-gradient-to-r from-app-cyan to-app-green h-3 rounded-full transition-all duration-150"
+                    style={{ width: `${percentage}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Botón de Acción Prominente */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={handleStartOta}
+              disabled={!currentFile || isUploading || !ip.trim() || isMergedFile}
+              className={`w-full py-3 px-4 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 transition cursor-pointer shadow-md disabled:opacity-40 disabled:cursor-not-allowed ${
+                !currentFile || isUploading || !ip.trim() || isMergedFile
+                  ? "bg-app-bg border-2 border-app-grid text-app-muted cursor-not-allowed"
+                  : "bg-app-green hover:bg-app-green/90 text-slate-950 font-bold"
+              }`}
+            >
+              <div className="flex items-center gap-2 text-sm">
+                <Wifi className="w-4 h-4" />
+                <span>
+                  {isUploading
+                    ? `Cargando Firmware OTA (${percentage}%)...`
+                    : "📡 Actualizar Firmware por Wi-Fi"}
+                </span>
+              </div>
+              <span
+                className={`text-[10px] font-normal font-mono ${
+                  !currentFile || isUploading || !ip.trim() || isMergedFile
+                    ? "text-app-muted"
+                    : "text-slate-900"
+                }`}
+              >
+                {!currentFile
+                  ? "Selecciona un archivo .bin o envíalo desde el Catálogo"
+                  : isMergedFile
+                  ? "Archivo merged no válido para OTA"
+                  : "Envía el binario de forma inalámbrica sin reiniciar manualmente"}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Pie de Tarjeta */}
+      <div className="pt-3 border-t border-app-grid/60 flex items-center justify-between text-xs text-app-muted font-mono">
+        <span>Actualización Inalámbrica OTA · Compatible con Arduino WebServer & ESP-IDF</span>
+        <span className="text-app-green font-semibold">100% Plug & Play</span>
       </div>
     </div>
   );
