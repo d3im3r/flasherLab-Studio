@@ -171,10 +171,11 @@ export const TEMPLATE_GENERAL: CompilerTemplate = {
 #include <WebServer.h>
 #include <Update.h>
 
-// Built-in LED pin (GPIO 2 on most ESP32 boards, GPIO 21 on S3 Touch)
+// Built-in LED pins (GPIO 2 on DevKit, GPIO 4 on alternate ESP32/Denky32 boards)
 #ifndef LED_BUILTIN
 #define LED_BUILTIN 2
 #endif
+#define LED_ALT 4
 
 // Wi-Fi Credentials for OTA updates
 const char* WIFI_SSID = "YOUR_WIFI_SSID";
@@ -240,7 +241,9 @@ void setup() {
   delay(500);
 
   pinMode(LED_BUILTIN, OUTPUT);
+  pinMode(LED_ALT, OUTPUT);
   digitalWrite(LED_BUILTIN, ledState);
+  digitalWrite(LED_ALT, ledState);
 
   Serial.println("\\n==========================================");
   Serial.println("  flasherLab Studio - General ESP32 + OTA ");
@@ -269,6 +272,7 @@ void loop() {
     previousMillis = currentMillis;
     ledState = (ledState == LOW) ? HIGH : LOW;
     digitalWrite(LED_BUILTIN, ledState);
+    digitalWrite(LED_ALT, ledState);
 
     loopCounter++;
     Serial.printf("[Runtime] Tick #%lu | LED: %s | IP: %s | Heap: %d KB\\n",

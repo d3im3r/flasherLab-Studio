@@ -40,6 +40,16 @@ interface CloudCompileCardProps {
   onLog: (msg: string, type?: "stdout" | "system" | "error") => void;
 }
 
+function decodeBase64ToBytes(base64: string): Uint8Array {
+  const binaryString = atob(base64);
+  const len = binaryString.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return bytes;
+}
+
 export function CloudCompileCard({
   onLoadBinaryToFlasher,
   onLoadBinaryToOta,
@@ -196,53 +206,19 @@ export function CloudCompileCard({
         throw new Error(data.error || "Fallo en la llamada al servicio de compilación");
       }
 
-      if (data.dispatched && data.runUrl) {
-        setActiveRunUrl(data.runUrl);
-        setCompileLogs((prev) => [
-          ...prev,
-          `[GitHub Actions] ✅ Workflow disparado exitosamente en runner de GitHub.`,
-          `[GitHub Actions] URL de Ejecución: ${data.runUrl}`,
-          `[GitHub Actions] Ejecutando: pip install platformio && pio run...`,
-        ]);
-        setCompileStatus("compiling");
-      } else {
-        // Modo Simulado / Demo Local
-        setCompileLogs((prev) => [
-          ...prev,
-          `[Modo Simulación] Compilando con PlatformIO Engine Core v6.1...`,
-          `[PlatformIO] Resolviendo dependencias para ${selectedBoard}...`,
-          selectedTemplateId === "microros"
-            ? `[PlatformIO] Descargando micro_ros_platformio (ROS 2 Humble distro)...`
-            : `[PlatformIO] Usando core Arduino-ESP32 nativo...`,
-          `[PlatformIO] Compilando src/main.cpp.o ... OK`,
-          `[PlatformIO] Enlazando firmware.elf ... OK`,
-          `[esptool.py] Generando imagen unificada 0x0000 (Bootloader + Partitions + App)...`,
-          `[Compilador Online] ¡Compilación finalizada con 0 errores!`,
-        ]);
-      }
-
-      // Generar binario resultante para pruebas inmediatas
-      setTimeout(() => {
-        // Binario ESP32 unificado
-        const syntheticMerged = new Uint8Array(131072);
-        syntheticMerged[0] = 0xe9;
-        syntheticMerged[1] = 0x03;
-        syntheticMerged[2] = 0x02;
-        syntheticMerged[3] = 0x20;
-        for (let i = 4; i < syntheticMerged.length; i++) {
-          syntheticMerged[i] = (i * 31) & 0xff;
-        }
+      if (data.mergedBinBase64 && data.appBinBase64) {
+        const mergedBytes = decodeBase64ToBytes(data.mergedBinBase64);
+        const appBytes = decodeBase64ToBytes(data.appBinBase64);
 
         const mergedEntry: FlashFileEntry = {
           id: `cloud-${selectedBoard}-${Date.now()}`,
           name: `${selectedTemplateId}-${selectedBoard}-merged.bin`,
-          size: syntheticMerged.byteLength,
-          data: syntheticMerged,
+          size: mergedBytes.byteLength,
+          data: mergedBytes,
           address: 0x0000,
         };
 
-        // Binario puro de aplicación para OTA
-        const otaBlob = new Blob([syntheticMerged.slice(0, 98304)], {
+        const otaBlob = new Blob([appBytes.buffer as ArrayBuffer], {
           type: "application/octet-stream",
         });
         const otaFileObj = new File(
@@ -256,12 +232,38 @@ export function CloudCompileCard({
           otaFile: otaFileObj,
         });
 
+        if (data.logs) {
+          const lines = data.logs
+            .split("\n")
+            .filter((l: string) => l.trim().length > 0)
+            .slice(-30);
+          setCompileLogs(lines);
+        } else {
+          setCompileLogs((prev) => [
+            ...prev,
+            `[Compilador] ✅ ${data.message || "Compilación exitosa."}`,
+            `[Salida] Firmware Merged: ${(mergedBytes.byteLength / 1024).toFixed(1)} KB (Offset 0x0000 con Bootloader + Particiones + App)`,
+            `[Salida] Firmware App OTA: ${(appBytes.byteLength / 1024).toFixed(1)} KB (Offset 0x10000)`,
+          ]);
+        }
+
         setCompileStatus("success");
         onLog(
-          `[Compilador Online] 🎉 Compilación exitosa para ${selectedBoard}. Binarios listos para flashear por USB u OTA.`,
+          `[Compilador Online] 🎉 Compilación exitosa para ${selectedBoard}. Binario real (${(mergedBytes.byteLength / 1024).toFixed(1)} KB) listo para flashear.`,
           "system"
         );
-      }, 2000);
+      } else if (data.dispatched && data.runUrl) {
+        setActiveRunUrl(data.runUrl);
+        setCompileLogs((prev) => [
+          ...prev,
+          `[GitHub Actions] ✅ Workflow disparado exitosamente en runner de GitHub.`,
+          `[GitHub Actions] URL de Ejecución: ${data.runUrl}`,
+          `[GitHub Actions] Esperando runner de compilación...`,
+        ]);
+        setCompileStatus("compiling");
+      } else {
+        throw new Error("El compilador no devolvió binarios válidos.");
+      }
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       setCompileStatus("error");
