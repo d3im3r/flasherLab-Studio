@@ -86,6 +86,18 @@ export function CloudCompileCard({
   }>({ merged: null, otaFile: null });
 
   const terminalEndRef = useRef<HTMLDivElement>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopPolling = () => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopPolling();
+  }, []);
 
   // Cargar token guardado en localStorage al montar
   useEffect(() => {
@@ -104,6 +116,7 @@ export function CloudCompileCard({
 
   // Cambiar template
   const handleSelectTemplate = (templateId: "microros" | "general") => {
+    stopPolling();
     setSelectedTemplateId(templateId);
     const tmpl = templateId === "microros" ? TEMPLATE_MICROROS : TEMPLATE_GENERAL;
     setMainCpp(tmpl.mainCpp);
@@ -118,10 +131,10 @@ export function CloudCompileCard({
   const handleBoardChange = (boardId: string) => {
     setSelectedBoard(boardId);
     setPlatformioIni((prev) => {
-      // Reemplaza [env:...] y board = ...
+      // Reemplaza [env:...] y la línea exacta board = ... sin alterar board_build.* ni board_microros_*
       return prev
-        .replace(/\[env:[^\]]+\]/, `[env:${boardId}]`)
-        .replace(/board\s*=\s*.+/, `board = ${boardId}`);
+        .replace(/^(\s*\[env:)[^\]]+(\])/m, `$1${boardId}$2`)
+        .replace(/^(\s*board\s*=\s*).+$/m, `$1${boardId}`);
     });
     onLog(`[Compilador Online] Placa actualizada a: ${boardId} en platformio.ini`, "system");
   };
@@ -131,6 +144,7 @@ export function CloudCompileCard({
     const tmpl = selectedTemplateId === "microros" ? TEMPLATE_MICROROS : TEMPLATE_GENERAL;
     setMainCpp(tmpl.mainCpp);
     setPlatformioIni(tmpl.platformioIni);
+    setSelectedBoard(tmpl.defaultBoard);
     onLog(`[Compilador Online] Archivos restaurados a los valores iniciales del template.`, "system");
   };
 
@@ -174,13 +188,68 @@ export function CloudCompileCard({
     }
   };
 
-  // Compilar con GitHub Actions (o simulación demo si no hay token)
+  // Helper para cargar binarios reales devueltos por PlatformIO local o GitHub Actions
+  const applyCompiledBinaries = (
+    mergedBase64: string,
+    appBase64: string,
+    logs?: string,
+    message?: string
+  ) => {
+    const mergedBytes = decodeBase64ToBytes(mergedBase64);
+    const appBytes = decodeBase64ToBytes(appBase64);
+
+    const mergedEntry: FlashFileEntry = {
+      id: `cloud-${selectedBoard}-${Date.now()}`,
+      name: `${selectedTemplateId}-${selectedBoard}-merged.bin`,
+      size: mergedBytes.byteLength,
+      data: mergedBytes,
+      address: 0x0000,
+    };
+
+    const otaBlob = new Blob([appBytes.buffer as ArrayBuffer], {
+      type: "application/octet-stream",
+    });
+    const otaFileObj = new File(
+      [otaBlob],
+      `${selectedTemplateId}-${selectedBoard}-firmware.bin`,
+      { type: "application/octet-stream" }
+    );
+
+    setCompiledBinaries({
+      merged: mergedEntry,
+      otaFile: otaFileObj,
+    });
+
+    if (logs) {
+      const lines = logs
+        .split("\n")
+        .filter((l: string) => l.trim().length > 0)
+        .slice(-35);
+      setCompileLogs(lines);
+    } else {
+      setCompileLogs((prev) => [
+        ...prev,
+        `[Compilador] ✅ ${message || "Compilación exitosa."}`,
+        `[Salida] Firmware Merged: ${(mergedBytes.byteLength / 1024).toFixed(1)} KB (Offset 0x0000 con Bootloader + Particiones + boot_app0 + App)`,
+        `[Salida] Firmware App OTA: ${(appBytes.byteLength / 1024).toFixed(1)} KB (Offset 0x10000)`,
+      ]);
+    }
+
+    setCompileStatus("success");
+    onLog(
+      `[Compilador Online] 🎉 Compilación exitosa para ${selectedBoard}. Binario real (${(mergedBytes.byteLength / 1024).toFixed(1)} KB) listo para flashear.`,
+      "system"
+    );
+  };
+
+  // Compilar con GitHub Actions o PlatformIO local nativo
   const handleStartCompile = async () => {
+    stopPolling();
     setCompileStatus("dispatching");
     setCompileLogs([
       `[PlatformIO Cloud Builder] Iniciando proceso de compilación...`,
       `[Configuración] Template: ${selectedTemplateId.toUpperCase()} · Placa: ${selectedBoard}`,
-      `[Empaquetado] Generando payload para src/main.cpp (${mainCpp.length} bytes) y platformio.ini (${platformioIni.length} bytes)...`,
+      `[Empaquetado] Preparando src/main.cpp (${mainCpp.length} bytes) y platformio.ini (${platformioIni.length} bytes)...`,
     ]);
     setActiveRunUrl(null);
     setCompiledBinaries({ merged: null, otaFile: null });
@@ -207,64 +276,69 @@ export function CloudCompileCard({
       }
 
       if (data.mergedBinBase64 && data.appBinBase64) {
-        const mergedBytes = decodeBase64ToBytes(data.mergedBinBase64);
-        const appBytes = decodeBase64ToBytes(data.appBinBase64);
-
-        const mergedEntry: FlashFileEntry = {
-          id: `cloud-${selectedBoard}-${Date.now()}`,
-          name: `${selectedTemplateId}-${selectedBoard}-merged.bin`,
-          size: mergedBytes.byteLength,
-          data: mergedBytes,
-          address: 0x0000,
-        };
-
-        const otaBlob = new Blob([appBytes.buffer as ArrayBuffer], {
-          type: "application/octet-stream",
-        });
-        const otaFileObj = new File(
-          [otaBlob],
-          `${selectedTemplateId}-${selectedBoard}-firmware.bin`,
-          { type: "application/octet-stream" }
-        );
-
-        setCompiledBinaries({
-          merged: mergedEntry,
-          otaFile: otaFileObj,
-        });
-
-        if (data.logs) {
-          const lines = data.logs
-            .split("\n")
-            .filter((l: string) => l.trim().length > 0)
-            .slice(-30);
-          setCompileLogs(lines);
-        } else {
-          setCompileLogs((prev) => [
-            ...prev,
-            `[Compilador] ✅ ${data.message || "Compilación exitosa."}`,
-            `[Salida] Firmware Merged: ${(mergedBytes.byteLength / 1024).toFixed(1)} KB (Offset 0x0000 con Bootloader + Particiones + App)`,
-            `[Salida] Firmware App OTA: ${(appBytes.byteLength / 1024).toFixed(1)} KB (Offset 0x10000)`,
-          ]);
-        }
-
-        setCompileStatus("success");
-        onLog(
-          `[Compilador Online] 🎉 Compilación exitosa para ${selectedBoard}. Binario real (${(mergedBytes.byteLength / 1024).toFixed(1)} KB) listo para flashear.`,
-          "system"
-        );
+        applyCompiledBinaries(data.mergedBinBase64, data.appBinBase64, data.logs, data.message);
       } else if (data.dispatched && data.runUrl) {
         setActiveRunUrl(data.runUrl);
         setCompileLogs((prev) => [
           ...prev,
           `[GitHub Actions] ✅ Workflow disparado exitosamente en runner de GitHub.`,
           `[GitHub Actions] URL de Ejecución: ${data.runUrl}`,
-          `[GitHub Actions] Esperando runner de compilación...`,
+          `[GitHub Actions] Esperando compilación y descarga automática de binarios...`,
         ]);
         setCompileStatus("compiling");
+
+        if (data.runId) {
+          const runId = data.runId;
+          const activeRepo = githubRepo.trim() || undefined;
+          const activeToken = githubToken.trim() || undefined;
+          const activeTemplate = selectedTemplateId;
+
+          pollTimerRef.current = setInterval(async () => {
+            try {
+              const statusRes = await fetch("/api/compile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "status",
+                  runId,
+                  repo: activeRepo,
+                  token: activeToken,
+                  templateType: activeTemplate,
+                }),
+              });
+              const statusData = await statusRes.json();
+              if (!statusRes.ok) return;
+
+              if (statusData.status === "completed") {
+                stopPolling();
+                if (
+                  statusData.conclusion === "success" &&
+                  statusData.mergedBinBase64 &&
+                  statusData.appBinBase64
+                ) {
+                  applyCompiledBinaries(
+                    statusData.mergedBinBase64,
+                    statusData.appBinBase64,
+                    undefined,
+                    "Artefactos reales descargados desde GitHub Actions."
+                  );
+                } else {
+                  const errMsg = `GitHub Actions finalizó con estado: ${statusData.conclusion || "error"}`;
+                  setCompileStatus("error");
+                  setCompileLogs((prev) => [...prev, `[GitHub Actions] ❌ ${errMsg}`]);
+                  onLog(`[Compilador Error] ${errMsg}`, "error");
+                }
+              }
+            } catch {
+              // Ignorar fallos transitorios de red en polling
+            }
+          }, 5000);
+        }
       } else {
         throw new Error("El compilador no devolvió binarios válidos.");
       }
     } catch (err: unknown) {
+      stopPolling();
       const errMsg = err instanceof Error ? err.message : String(err);
       setCompileStatus("error");
       setCompileLogs((prev) => [
@@ -298,17 +372,23 @@ export function CloudCompileCard({
     }
   };
 
-  // Descargar archivo binario localmente
+  // Descargar archivo binario localmente (Merged 0x0000 o App puro para OTA)
   const handleDownloadBinary = (isMerged: boolean) => {
-    const entry = compiledBinaries.merged;
-    if (!entry) return;
+    let blob: Blob | null = null;
+    let filename = "";
 
-    const data = isMerged ? entry.data : entry.data.slice(0, 98304);
-    const filename = isMerged
-      ? `${selectedTemplateId}-${selectedBoard}-merged.bin`
-      : `${selectedTemplateId}-${selectedBoard}-app.bin`;
+    if (isMerged) {
+      if (!compiledBinaries.merged) return;
+      blob = new Blob([compiledBinaries.merged.data.buffer as ArrayBuffer], {
+        type: "application/octet-stream",
+      });
+      filename = `${selectedTemplateId}-${selectedBoard}-merged.bin`;
+    } else {
+      if (!compiledBinaries.otaFile) return;
+      blob = compiledBinaries.otaFile;
+      filename = `${selectedTemplateId}-${selectedBoard}-firmware.bin`;
+    }
 
-    const blob = new Blob([data.buffer as ArrayBuffer], { type: "application/octet-stream" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -452,7 +532,7 @@ export function CloudCompileCard({
               </div>
               <p className="text-[11px] text-app-muted leading-relaxed font-sans">
                 {translate(
-                  "Full ROS 2 Humble node with Wi-Fi transports, flasherLab-Setup captive portal, and Web OTA /update server."
+                  "ROS 2 Humble node (/counter, /chip_temperature, /led) with ESP32_ROS_AP captive portal (192.168.4.1), NVS, OLED/Serial and Web OTA /update."
                 )}
               </p>
             </div>
@@ -480,7 +560,7 @@ export function CloudCompileCard({
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-xs sm:text-sm text-app-text">
-                  General ESP32 & OTA (Arduino Standalone)
+                  General ESP32 & OTA (Blink + Portal)
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-app-orange/15 text-app-orange border border-app-orange/30">
                   Wi-Fi OTA · Sin micro-ROS
@@ -488,7 +568,7 @@ export function CloudCompileCard({
               </div>
               <p className="text-[11px] text-app-muted leading-relaxed font-sans">
                 {translate(
-                  "General Arduino project with built-in Wi-Fi and Web OTA /update server for wireless updates, without micro-ROS overhead."
+                  "Standalone Arduino ESP32 template with ESP32_CONFIG_AP captive portal (192.168.4.1), NVS, OLED/Serial, Web OTA /update and non-blocking Blink."
                 )}
               </p>
             </div>
