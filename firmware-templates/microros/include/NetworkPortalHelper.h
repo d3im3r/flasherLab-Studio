@@ -5,10 +5,15 @@
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <Preferences.h>
-#include <Wire.h>
 
+#if !defined(PORTAL_DISABLE_OLED) && __has_include(<Adafruit_SH110X.h>) && __has_include(<Adafruit_GFX.h>)
+#define NETWORK_PORTAL_HAS_OLED 1
+#include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SH110X.h>
+#else
+#define NETWORK_PORTAL_HAS_OLED 0
+#endif
 
 #include <micro_ros_platformio.h>
 #include <rmw_microros/rmw_microros.h>
@@ -47,7 +52,9 @@ class NetworkPortalHelper
 public:
     explicit NetworkPortalHelper(uint16_t web_port = 80)
         : server_(web_port),
+#if NETWORK_PORTAL_HAS_OLED
           display_(128, 64, &Wire, -1),
+#endif
           oled_present_(false),
           agent_only_mode_(false),
           wifi_timeout_ms_(15000),
@@ -64,6 +71,7 @@ public:
     // ========================================================
     bool initOLED(uint8_t i2c_addr = 0x3C, int sda_pin = -1, int scl_pin = -1)
     {
+#if NETWORK_PORTAL_HAS_OLED
         if (sda_pin >= 0 && scl_pin >= 0)
         {
             Wire.begin(sda_pin, scl_pin);
@@ -119,6 +127,13 @@ public:
         }
 
         return oled_present_;
+#else
+        (void) i2c_addr;
+        (void) sda_pin;
+        (void) scl_pin;
+        oled_present_ = false;
+        return false;
+#endif
     }
 
     // ========================================================
@@ -141,6 +156,7 @@ public:
         Serial.println("----------------------------------------");
 
         // 2. Si hay pantalla OLED física, renderizar
+#if NETWORK_PORTAL_HAS_OLED
         if (oled_present_)
         {
             display_.clearDisplay();
@@ -158,6 +174,7 @@ public:
 
             display_.display();
         }
+#endif
     }
 
     // ========================================================
@@ -226,7 +243,7 @@ public:
         const char * ap_ssid = "ESP32_ROS_AP",
         const char * ap_pass = "12345678",
         uint16_t agent_port = 8888,
-        uint8_t boot_button_pin = 0,
+        int boot_button_pin = 0,
         bool use_oled = true,
         uint8_t oled_addr = 0x3C)
     {
@@ -240,16 +257,19 @@ public:
             initOLED(oled_addr);
         }
 
-        pinMode(boot_button_pin_, INPUT_PULLUP);
-        delay(50);
-
-        // 1. Verificación de botón físico BOOT (GPIO 0)
-        if (digitalRead(boot_button_pin_) == LOW)
+        // 1. Verificación de botón físico BOOT (si boot_button_pin_ >= 0)
+        if (boot_button_pin_ >= 0)
         {
-            showMessage("RESET FORZADO", "Boton BOOT presionado", "Borrando NVS...", "Abriendo portal...", "");
-            clearConfig();
-            startFullPortal();
-            return false;
+            pinMode(boot_button_pin_, INPUT_PULLUP);
+            delay(50);
+
+            if (digitalRead(boot_button_pin_) == LOW)
+            {
+                showMessage("RESET FORZADO", "Boton BOOT presionado", "Borrando NVS...", "Abriendo portal...", "");
+                clearConfig();
+                startFullPortal();
+                return false;
+            }
         }
 
         // 2. Cargar configuración de NVS
@@ -293,7 +313,9 @@ public:
     }
 
     bool isOLEDDetected() const { return oled_present_; }
+#if NETWORK_PORTAL_HAS_OLED
     Adafruit_SH1106G & getDisplay() { return display_; }
+#endif
     void setStatusLedPin(int pin) { status_led_pin_ = pin; }
 
     // ========================================================
@@ -433,12 +455,14 @@ private:
     WebServer server_;
     DNSServer dns_server_;
     Preferences prefs_;
+#if NETWORK_PORTAL_HAS_OLED
     Adafruit_SH1106G display_;
+#endif
 
     bool oled_present_;
     bool agent_only_mode_;
     uint32_t wifi_timeout_ms_;
-    uint8_t boot_button_pin_;
+    int boot_button_pin_;
     int status_led_pin_;
     uint16_t default_port_;
 
@@ -446,8 +470,9 @@ private:
     String ap_pass_;
     NetworkConfig current_config_;
 
-    char ssid_buffer_[64];
-    char pass_buffer_[64];
+#if defined(MICRO_ROS_TRANSPORT_ARDUINO_WIFI)
+    struct micro_ros_agent_locator locator_;
+#endif
 
     // ========================================================
     // CONEXIÓN WIFI Y TRANSPORTE
@@ -479,18 +504,25 @@ private:
 
     bool setupTransport(const NetworkConfig & config)
     {
-        config.ssid.toCharArray(ssid_buffer_, sizeof(ssid_buffer_));
-        config.password.toCharArray(pass_buffer_, sizeof(pass_buffer_));
+#if defined(MICRO_ROS_TRANSPORT_ARDUINO_WIFI)
+        locator_.address = config.agent_ip;
+        locator_.port = config.agent_port;
 
-        set_microros_wifi_transports(
-            ssid_buffer_,
-            pass_buffer_,
-            config.agent_ip,
-            config.agent_port
+        rmw_uros_set_custom_transport(
+            false,
+            (void *) &locator_,
+            platformio_transport_open,
+            platformio_transport_close,
+            platformio_transport_write,
+            platformio_transport_read
         );
 
-        delay(1500);
+        delay(500);
         return true;
+#else
+        (void) config;
+        return false;
+#endif
     }
 
     bool pingAgent()
@@ -580,7 +612,7 @@ button:hover{background:var(--primary-dark);}
     {
         String html = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>micro-ROS Agent Config</title>";
         html += buildCss();
-        html += "<div class='card'><div class='header'><h1>micro-ROS Portal</h1><p>Actualizar IP del Agent</p></div><div class='content'><div class='status warning'><b>WiFi conectado, Agent no encontrado</b><br>La red guardada funciona, pero el Agent no responde en la IP anterior.</div><div class='note'><b>Red WiFi activa:</b> ";
+        html += "</head><body><div class='card'><div class='header'><h1>micro-ROS Portal</h1><p>Actualizar IP del Agent</p></div><div class='content'><div class='status warning'><b>WiFi conectado, Agent no encontrado</b><br>La red guardada funciona, pero el Agent no responde en la IP anterior.</div><div class='note'><b>Red WiFi activa:</b> ";
         html += config.ssid;
         html += "<br><b>IP anterior del Agent:</b> ";
         html += config.agent_ip.toString();

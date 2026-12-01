@@ -43,7 +43,7 @@ jobs:
           path: |
             ~/.platformio
             build_project/.pio/libdeps
-          key: pio-${{ runner.os }}-${{ inputs.project_type }}-${{ inputs.board }}-${{ hashFiles('firmware-templates/**/platformio.ini') }}
+          key: pio-${{ runner.os }}-${{ inputs.project_type }}-${{ inputs.board }}-${{ hashFiles('firmware-templates/**/platformio.ini', 'firmware-templates/**/colcon.meta') }}
           restore-keys: |
             pio-${{ runner.os }}-${{ inputs.project_type }}-
             pio-${{ runner.os }}-
@@ -66,6 +66,9 @@ jobs:
           mkdir -p build_project/src build_project/include
           cp -r "$TEMPLATE_DIR/include/." build_project/include/
           cp "$TEMPLATE_DIR/merge-bin.py" build_project/merge-bin.py
+          if [ -f "$TEMPLATE_DIR/colcon.meta" ]; then
+            cp "$TEMPLATE_DIR/colcon.meta" build_project/colcon.meta
+          fi
 
           printf '%s\n' "$USER_PLATFORMIO_INI" > build_project/platformio.ini
           printf '%s\n' "$USER_MAIN_CPP" > build_project/src/main.cpp

@@ -29,7 +29,7 @@ const char AP_PASS[] = "12345678";
 // Hardware y temporización no bloqueante
 // ------------------------------------------------------------------------------
 const uint8_t LED_PIN = 2;
-const uint8_t BOOT_PIN = 0;
+const int BOOT_PIN = 0; // Pin BOOT para forzar portal web (-1 para desactivar)
 
 const uint32_t BLINK_INTERVAL_MS = 1000;
 const uint32_t WIFI_WARNING_PERIOD_MS = 5000;
@@ -64,15 +64,18 @@ void setup()
     portal.setStatusLedPin(LED_PIN);
     portal.initOLED(0x3C);
 
-    // 2. Verificar botón BOOT (GPIO 0) al arrancar para forzar el portal
-    pinMode(BOOT_PIN, INPUT_PULLUP);
-    delay(50);
-    if (digitalRead(BOOT_PIN) == LOW)
+    // 2. Verificar botón BOOT (si BOOT_PIN >= 0) al arrancar para forzar el portal
+    if (BOOT_PIN >= 0)
     {
-        portal.showMessage("RESET FORZADO", "Boton BOOT presionado", "Borrando NVS...", "Abriendo portal...");
-        portal.clearConfig();
-        portal.startPortal(AP_SSID, AP_PASS);
-        return;
+        pinMode(BOOT_PIN, INPUT_PULLUP);
+        delay(50);
+        if (digitalRead(BOOT_PIN) == LOW)
+        {
+            portal.showMessage("RESET FORZADO", "Boton BOOT presionado", "Borrando NVS...", "Abriendo portal...");
+            portal.clearConfig();
+            portal.startPortal(AP_SSID, AP_PASS);
+            return;
+        }
     }
 
     // 3. Cargar configuración desde NVS; si no existe, usar credenciales del código
@@ -87,7 +90,7 @@ void setup()
     }
 
     // 4. Si el SSID sigue siendo el placeholder inicial o está vacío, abrir portal
-    if (net_cfg.ssid == "TU_WIFI_SSID" || net_cfg.ssid.length() == 0)
+    if (net_cfg.ssid == "TU_WIFI_SSID" || net_cfg.ssid == "YOUR_WIFI_SSID" || net_cfg.ssid.length() == 0)
     {
         portal.showMessage("SIN CONFIG", "Wi-Fi no configurado", "Iniciando AP...", "192.168.4.1");
         portal.startPortal(AP_SSID, AP_PASS);

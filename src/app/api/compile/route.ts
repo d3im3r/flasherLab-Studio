@@ -86,6 +86,15 @@ function syncTemplateAssets(templateType: string, targetDir: string) {
   if (fs.existsSync(srcMerge)) {
     fs.copyFileSync(srcMerge, path.join(targetDir, "merge-bin.py"));
   }
+
+  // Copiar colcon.meta si el template lo requiere (micro-ROS) o limpiar copia obsoleta
+  const srcColcon = path.join(templateDir, "colcon.meta");
+  const dstColcon = path.join(targetDir, "colcon.meta");
+  if (fs.existsSync(srcColcon)) {
+    fs.copyFileSync(srcColcon, dstColcon);
+  } else if (fs.existsSync(dstColcon)) {
+    fs.rmSync(dstColcon, { force: true });
+  }
 }
 
 async function compileLocally(

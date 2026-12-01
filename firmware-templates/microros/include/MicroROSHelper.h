@@ -167,11 +167,12 @@ public:
         const char * node_name,
         size_t executor_handles,
         size_t domain_id,
-        char * ssid,
-        char * password,
+        const char * ssid,
+        const char * password,
         IPAddress agent_ip,
         uint16_t agent_port = 8888,
-        const char * node_namespace = "")
+        const char * node_namespace = "",
+        uint32_t wifi_timeout_ms = 10000)
     {
 
 #if defined(MICRO_ROS_TRANSPORT_ARDUINO_WIFI)
@@ -272,25 +273,49 @@ public:
 
 
         // ====================================================
-        // 2. CONFIGURAR TRANSPORTE WIFI micro-ROS
+        // 2. CONECTAR WIFI CON TIMEOUT SEGURO
         // ====================================================
         //
-        // IMPORTANTE:
-        //
-        // No llamamos WiFi.begin() manualmente.
-        //
-        // set_microros_wifi_transports() administra la
-        // conexión WiFi internamente.
-        //
-        // Esto evita inicializar la conexión dos veces.
-        //
+        // Evita el bucle infinito de set_microros_wifi_transports()
+        // y evita llamar WiFi.begin() dos veces si ya hay conexión.
         // ====================================================
 
-        set_microros_wifi_transports(
-            ssid,
-            password,
-            agent_ip,
-            agent_port
+        if (WiFi.status() != WL_CONNECTED)
+        {
+            WiFi.mode(WIFI_STA);
+            WiFi.begin(ssid, password);
+
+            const uint32_t start_ms = millis();
+            while (WiFi.status() != WL_CONNECTED &&
+                   static_cast<uint32_t>(millis() - start_ms) < wifi_timeout_ms)
+            {
+                delay(500);
+                Serial.print(".");
+            }
+            Serial.println();
+        }
+
+        if (WiFi.status() != WL_CONNECTED)
+        {
+            Serial.println("Error: No se pudo conectar a WiFi (timeout).");
+            return localError("WiFi connection timeout");
+        }
+
+
+        // ====================================================
+        // 3. REGISTRAR TRANSPORTE UDP micro-ROS
+        // ====================================================
+
+        locator_.address = agent_ip;
+        locator_.port = agent_port;
+
+        rmw_uros_set_custom_transport(
+            false,
+            (void *) &locator_,
+            platformio_transport_open,
+            platformio_transport_close,
+            platformio_transport_write,
+            platformio_transport_read
         );
 
 
@@ -418,6 +443,7 @@ public:
         (void) agent_ip;
         (void) agent_port;
         (void) node_namespace;
+        (void) wifi_timeout_ms;
 
 
         return localError(
@@ -951,6 +977,10 @@ private:
     const char * last_step_;
 
     IdleCallback idle_callback_;
+
+#if defined(MICRO_ROS_TRANSPORT_ARDUINO_WIFI)
+    struct micro_ros_agent_locator locator_;
+#endif
 
 
     // ========================================================

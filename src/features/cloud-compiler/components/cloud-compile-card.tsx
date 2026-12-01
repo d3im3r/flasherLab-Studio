@@ -193,14 +193,16 @@ export function CloudCompileCard({
     mergedBase64: string,
     appBase64: string,
     logs?: string,
-    message?: string
+    message?: string,
+    targetBoard = selectedBoard,
+    targetTemplate = selectedTemplateId
   ) => {
     const mergedBytes = decodeBase64ToBytes(mergedBase64);
     const appBytes = decodeBase64ToBytes(appBase64);
 
     const mergedEntry: FlashFileEntry = {
-      id: `cloud-${selectedBoard}-${Date.now()}`,
-      name: `${selectedTemplateId}-${selectedBoard}-merged.bin`,
+      id: `cloud-${targetBoard}-${Date.now()}`,
+      name: `${targetTemplate}-${targetBoard}-merged.bin`,
       size: mergedBytes.byteLength,
       data: mergedBytes,
       address: 0x0000,
@@ -211,7 +213,7 @@ export function CloudCompileCard({
     });
     const otaFileObj = new File(
       [otaBlob],
-      `${selectedTemplateId}-${selectedBoard}-firmware.bin`,
+      `${targetTemplate}-${targetBoard}-firmware.bin`,
       { type: "application/octet-stream" }
     );
 
@@ -237,7 +239,7 @@ export function CloudCompileCard({
 
     setCompileStatus("success");
     onLog(
-      `[Compilador Online] 🎉 Compilación exitosa para ${selectedBoard}. Binario real (${(mergedBytes.byteLength / 1024).toFixed(1)} KB) listo para flashear.`,
+      `[Compilador Online] 🎉 Compilación exitosa para ${targetBoard}. Binario real (${(mergedBytes.byteLength / 1024).toFixed(1)} KB) listo para flashear.`,
       "system"
     );
   };
@@ -292,6 +294,7 @@ export function CloudCompileCard({
           const activeRepo = githubRepo.trim() || undefined;
           const activeToken = githubToken.trim() || undefined;
           const activeTemplate = selectedTemplateId;
+          const activeBoard = selectedBoard;
 
           pollTimerRef.current = setInterval(async () => {
             try {
@@ -320,7 +323,9 @@ export function CloudCompileCard({
                     statusData.mergedBinBase64,
                     statusData.appBinBase64,
                     undefined,
-                    "Artefactos reales descargados desde GitHub Actions."
+                    "Artefactos reales descargados desde GitHub Actions.",
+                    activeBoard,
+                    activeTemplate
                   );
                 } else {
                   const errMsg = `GitHub Actions finalizó con estado: ${statusData.conclusion || "error"}`;
