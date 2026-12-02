@@ -63,7 +63,7 @@ export function Header({
 
           {/* Badge de fase BETA con versión para trazabilidad */}
           <span className="hidden rounded border border-app-grid px-1.5 py-0.5 text-[9px] text-app-muted md:inline font-mono uppercase tracking-wider font-semibold">
-            BETA 0.2
+            BETA 0.0.1
           </span>
 
           {/* Separador vertical y firma "created by: d3im3r" */}

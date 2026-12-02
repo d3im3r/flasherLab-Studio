@@ -131,7 +131,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated?: () => void }
             <span className="font-normal text-app-muted">Studio</span>
           </div>
           <span className="hidden rounded border border-app-grid px-1.5 py-0.5 text-[9px] text-app-muted md:inline font-mono uppercase tracking-wider font-semibold">
-            BETA 0.2
+            BETA 0.0.1
           </span>
           <div className="hidden sm:flex shrink-0 items-center gap-2 border-l border-app-grid/70 pl-3">
             <span className="hidden text-[10px] text-app-muted lg:inline">created by:</span>

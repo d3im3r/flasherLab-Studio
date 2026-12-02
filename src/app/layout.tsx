@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "flasherLab Studio · BETA 0.2",
+  title: "flasherLab Studio · BETA 0.0.1",
   description: "Web Serial flashing, cloud compiling and OTA updates for ESP32 & micro-ROS",
 };
 

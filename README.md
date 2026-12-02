@@ -3,241 +3,185 @@
     <source media="(prefers-color-scheme: dark)" srcset="public/brand/d3im3r/horizontal-dark.svg" />
     <img src="public/brand/d3im3r/horizontal-light.svg" alt="d3im3r owl-chip signature" width="360" />
   </picture>
-  <h1>flasherLab Studio · Beta 0.1</h1>
-  <p>Official Web Serial flashing, Cloud compiling and OTA update laboratory for ESP32 & micro-ROS.</p>
+  <h1>flasherLab Studio · Beta 0.0.1</h1>
+  <p>Web Serial USB flasher, Cloud PlatformIO compiler, Zero-Install firmware catalog, Wireless OTA updater, and NVS rescue studio for ESP32 &amp; micro-ROS.</p>
   <p>Created by <a href="https://github.com/d3im3r">d3im3r</a></p>
   <p>
-    <a href="https://github.com/d3im3r/d3im3r-flasher-lab"><img src="https://img.shields.io/badge/version-Beta%200.1-22d3ee?style=flat" alt="Beta 0.1" /></a>
+    <a href="https://github.com/d3im3r/flasherLab-Studio"><img src="https://img.shields.io/badge/version-Beta%200.0.1-22d3ee?style=flat" alt="Beta 0.0.1" /></a>
     <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API"><img src="https://img.shields.io/badge/Web%20Serial%20API-Chromium%20Native-4ade80?style=flat" alt="Web Serial API" /></a>
     <a href="https://github.com/d3im3r/microROS-Studio"><img src="https://img.shields.io/badge/microROS%20Studio-Compatible-0891b2?style=flat" alt="microROS Studio" /></a>
+    <a href="https://github.com/features/actions"><img src="https://img.shields.io/badge/Cloud%20Compiler-GitHub%20Actions-f97316?style=flat&amp;logo=githubactions&amp;logoColor=white" alt="GitHub Actions Compiler" /></a>
   </p>
   <p>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.4-000000?style=flat&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js 16" /></a>
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.3-149eca?style=flat&amp;logo=react&amp;logoColor=white" alt="React 19" /></a>
     <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=flat&amp;logo=typescript&amp;logoColor=white" alt="TypeScript 5" /></a>
     <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind%20CSS-4.x-06b6d4?style=flat&amp;logo=tailwindcss&amp;logoColor=white" alt="Tailwind CSS 4" /></a>
-    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22-5fa04e?style=flat&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 22" /></a>
+    <a href="https://www.better-auth.com/"><img src="https://img.shields.io/badge/Auth-better--auth-0f172a?style=flat" alt="better-auth" /></a>
     <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Deploy-Vercel-000000?style=flat&amp;logo=vercel&amp;logoColor=white" alt="Deploy Vercel" /></a>
   </p>
 </div>
 
-Laboratorio web autónomo para flasheo por USB directo mediante **Web Serial API**, actualización inalámbrica **OTA**, compilación en la nube y monitor serie interactivo para microcontroladores ESP32 y el ecosistema **microROS-Studio**. 100% en el navegador, sin instalar Python, esptool CLI, drivers propietarios ni software local en el ordenador.
+Laboratorio web integral para **flasheo USB por Web Serial API**, **compilación online de firmware PlatformIO**, **catálogo de binarios listos para usar**, **actualización inalámbrica OTA**, **limpieza/rescate NVS** y **monitor serie interactivo** para placas **ESP32** y el ecosistema **micro-ROS (ROS 2 Humble)**.
 
-![flasherLab Studio Beta 0.1 Dashboard](docs/flasherlab-preview.png)
-
----
-
-## ⚡ Características Principales
-
-- **Flasheo Web Serial Nativo (`esptool-js`):** Grabación directa de binarios `.bin` a través de USB sin intermediarios ni drivers especiales en navegadores basados en Chromium (Google Chrome, Microsoft Edge, Opera, Brave).
-- **Modo Binario Unificado (Merged `0x0000`):** Modo recomendado y activo por defecto que graba bootloader, tabla de particiones y firmware de aplicación en un solo archivo a offset `0x0000` eliminando errores de arranque.
-- **Offsets de Memoria Manuales:** Selector desplegable para flasheo por bloques independientes (`0x1000` Bootloader, `0x8000` Partitions, `0x10000` App).
-- **Pulso de Hardware Reset Físico (RTS/DTR):** Conmutación controlada de señales de hardware para reiniciar el microcontrolador y pasar de modo bootloader a ejecución de aplicación de usuario sin desconectar el cable USB.
-- **Monitor Serie Streaming en Vivo:** Conexión continua con decodificación UTF-8 en tiempo real, soporte de *auto-scroll*, envío de comandos bidireccionales y exportación de logs a `.txt`.
-- **Actualización OTA por Wi-Fi:** Envío directo de firmwares a través de la red de área local (LAN) hacia endpoints HTTP (`/update`) del microcontrolador.
-- **Compilador en la Nube:** Mockup y pipeline preparado para recibir código fuente, compilar binarios unificados con micro-ROS Humble y cargarlos directamente a la cola de flasheo.
-- **Identidad Oficial d3im3r & microROS Studio:** Interfaz responsive con selector de tema claro/oscuro de alto contraste sincronizado con `useSyncExternalStore` libre de parpadeos de hidratación.
+![flasherLab Studio Preview](docs/flasherlab-preview.png)
 
 ---
 
-## 🖥️ Cómo Descargar y Desplegar en Otro PC
+## ⚡ Módulos y Características (Beta 0.0.1)
 
-### 1. Requisitos Previos
+| Módulo | Descripción |
+| :--- | :--- |
+| **1. Flasheador USB Web Serial (`esptool-js`)** | Conexión directa USB en Chromium sin instalar Python ni drivers externos. Modo **Merged (`0x0000`)** por defecto, offsets manuales (`0x1000`, `0x8000`, `0x10000`), modal de confirmación previa y pulso de **Auto-Reset (RTS/DTR)** configurable. |
+| **2. Monitor Serie Interactivo** | Decodificación UTF-8 en vivo, **selector de baudrate en caliente** (`9600`, `74880`, `115200`, hasta `921600`), botón **Pausar / Reanudar flujo** anti-saturación (para bootloops/WDT), auto-scroll, envío de comandos y exportación a `.txt`. |
+| **3. Compilador Online (PlatformIO + GitHub Actions)** | Editor limpio centrado únicamente en **`src/main.cpp`** y **`platformio.ini`**. Incluye dos arquitecturas oficiales con OTA y Portal Cautivo integrados bajo el capó:<br>• **micro-ROS & OTA (ROS 2 Humble):** `/counter`, `/chip_temperature`, `/led`, `colcon.meta`, `ESP32_ROS_AP` (`192.168.4.1`), OLED/Serial y `/update`.<br>• **General ESP32 & OTA (Blink + Portal):** Arduino ligero sin ROS, `ESP32_CONFIG_AP` (`192.168.4.1`), OLED/Serial, Blink no bloqueante y `/update`.<br>Genera automáticamente **`firmware-merged.bin`** (USB `0x0000`) y **`firmware.bin`** (OTA). |
+| **4. Catálogo Zero-Install** | Firmwares reales precompilados y listos en 1 clic para cargar al Flasheador USB o al Actualizador OTA (Denky32, ESP32 DevKit, ESP32-S3, ESP32-C3, ESP32-CAM). |
+| **5. Actualizador OTA Inalámbrico (Wi-Fi)** | Ping de comprobación, detección de binarios merged incompatibles con OTA, modal de confirmación previa, envío directo o vía proxy local (`/api/ota`) compatible con `OTAHelper.h` (CORS + PNA). |
+| **6. Restaurador NVS & Factory Reset** | Borrado completo de memoria Flash (`erase_flash` a `0xFF`) para rescatar placas bloqueadas o limpiar credenciales Wi-Fi guardadas en NVS. |
+| **7. Autenticación, Admin, i18n y Temas** | Autenticación con **better-auth** (Email/Password + Google OAuth opcional), panel de administración con aprobación de usuarios (admin persistente `d3im3r@gmail.com`), selector **EN / ES**, paletas (`default`, `d3im3r`, `clean-slate`), modo **Claro / Oscuro** y guía de ayuda bilingüe integrada. |
 
-- **Node.js**: Versión **20.x** o **22.x LTS** ([nodejs.org](https://nodejs.org/)).
-- **Navegador**: Navegador compatible con la especificación **Web Serial API**:
-  - Google Chrome (versión 89+)
-  - Microsoft Edge (versión 89+)
-  - Chromium / Brave (con flags de serial activos)
-- **Permisos en Linux (Importante):** En sistemas GNU/Linux (Arch, Ubuntu, Debian, Fedora), tu usuario debe pertenecer al grupo `dialout` o `uucp` para poder abrir puertos serie USB (`/dev/ttyUSB*` o `/dev/ttyACM*`):
+---
+
+## 🌐 Servicios Necesarios para Funcionar 100% Online
+
+Para desplegar **Beta 0.0.1** en la nube (por ejemplo en **Vercel**) y operar sin depender de tu PC local:
+
+| Servicio | Estado | Proveedor Recomendado (Plan Free) | Variables de Entorno | Para qué sirve |
+| :--- | :---: | :--- | :--- | :--- |
+| **Hosting Web HTTPS** | **Obligatorio** | **Vercel** (Hobby $0/mes) o Railway/Render | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | Sirve la app Next.js con **HTTPS automático** (exigido por los navegadores para habilitar Web Serial API). |
+| **Base de Datos PostgreSQL** | **Obligatorio** *(en serverless)* | **Neon** o **Supabase** ($0/mes) | `DATABASE_URL` | Persiste usuarios, roles de administrador y sesiones de `better-auth`. *(En local funciona sin BD usando `.data/auth-store.json`, pero Vercel tiene disco efímero).* |
+| **GitHub Actions (Runners Cloud)** | **Obligatorio** *(para compilar online)* | **GitHub** (2,000 min/mes gratis en privado; ilimitado en público) | `GITHUB_TOKEN`, `GITHUB_REPOSITORY` | Ejecuta `.github/workflows/compile-firmware.yml` con PlatformIO + `merge-bin.py` y devuelve `firmware-merged.bin` y `firmware.bin` reales. |
+| **Google Cloud OAuth** | Opcional | **Google Cloud Console** ($0/mes) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Habilita el botón *"Continue with Google"*. Sin esto, el inicio de sesión por Email + Contraseña funciona sin problema. |
+
+> [!NOTE]
+> **Nota importante sobre OTA inalámbrico cuando la app corre en la nube (HTTPS):**
+> * **Flasheo USB, Monitor Serie, Catálogo, Factory Reset y Compilador Online** funcionan **100% online** desde `https://tu-dominio.vercel.app`.
+> * Para **OTA por Wi-Fi (`http://192.168.x.x/update`)**, un servidor en la nube no puede alcanzar IPs privadas de tu red local (el proxy `/api/ota` solo aplica cuando corres la app en tu LAN local). Desde HTTPS en la nube, debes desactivar *"Anti-CORS Proxy"* (modo directo) y habilitar *"Contenido no seguro / Insecure content"* para tu dominio en Chrome/Edge, o ejecutar la app localmente dentro de tu red del laboratorio.
+
+---
+
+## 🚀 Guía de Despliegue Online (Vercel + Neon + GitHub Actions)
+
+### Paso 1: Crear Base de Datos PostgreSQL (Neon o Supabase)
+1. Crea un proyecto gratuito en [neon.tech](https://neon.tech) o [supabase.com](https://supabase.com) y copia el `DATABASE_URL` (`postgresql://...?sslmode=require`).
+2. Crea las tablas de `better-auth` una única vez ejecutando en tu terminal local con esa `DATABASE_URL`:
+   ```bash
+   DATABASE_URL="postgresql://..." npx @better-auth/cli@latest migrate --config src/features/auth/server.ts
+   ```
+
+### Paso 2: Crear Token de GitHub para el Compilador Online
+1. En GitHub ve a **Settings → Developer settings → Personal access tokens → Fine-grained tokens**.
+2. Selecciona únicamente el repositorio `d3im3r/flasherLab-Studio`.
+3. Asigna permisos de repositorio:
+   * **Actions:** `Read and write` *(para disparar workflows y descargar artefactos)*
+   * **Contents:** `Read-only`
+4. Copia el token generado (`github_pat_...`).
+
+### Paso 3: Desplegar en Vercel
+1. Importa `d3im3r/flasherLab-Studio` en [vercel.com/new](https://vercel.com/new).
+2. En **Environment Variables**, configura las variables descritas en [`.env.example`](.env.example):
+   * `BETTER_AUTH_SECRET` *(genera una clave aleatoria: `openssl rand -base64 32`)*
+   * `BETTER_AUTH_URL` *(ej. `https://flasherlab-studio.vercel.app`)*
+   * `DATABASE_URL` *(tu URL de Neon/Supabase)*
+   * `GITHUB_REPOSITORY` (`d3im3r/flasherLab-Studio`)
+   * `GITHUB_TOKEN` *(tu PAT con `actions:write`)*
+   * *(Opcional)* `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (Callback URL: `https://<tu-dominio>/api/auth/callback/google`)
+3. Haz clic en **Deploy**.
+
+---
+
+## 🖥️ Ejecución Local (Desarrollo o Laboratorio LAN)
+
+### Requisitos Previos
+* **Node.js 20+ / 22 LTS**
+* **Navegador Chromium** (Chrome, Edge, Brave u Opera) con soporte Web Serial API.
+* **Permisos USB en Linux:**
   ```bash
-  # En Ubuntu / Debian:
+  # Ubuntu / Debian:
   sudo usermod -a -G dialout $USER
 
-  # En Arch Linux / Manjaro:
+  # Arch Linux / Manjaro:
   sudo usermod -a -G uucp $USER
   ```
-  *(Reinicia sesión después de agregar tu usuario al grupo).*
+* *(Opcional)* **PlatformIO Core** instalado en `~/.platformio/penv/bin/pio` si deseas compilar localmente en 3–6 segundos sin gastar minutos de GitHub Actions.
 
----
-
-### 2. Ejecutar en Modo Desarrollo
-
-Para clonar y poner en marcha el proyecto en cualquier ordenador:
-
+### Comandos
 ```bash
-# 1. Clonar el repositorio
-git clone https://github.com/d3im3r/d3im3r-flasher-lab.git
-cd d3im3r-flasher-lab
-
-# 2. Instalar dependencias limpias
+# 1. Clonar e instalar
+git clone https://github.com/d3im3r/flasherLab-Studio.git
+cd flasherLab-Studio
 npm install
 
-# 3. Iniciar servidor de desarrollo
+# 2. Copiar variables de entorno (opcional en desarrollo local)
+cp .env.example .env.local
+
+# 3. Modo desarrollo
 npm run dev
-```
 
-Abre tu navegador en [http://localhost:3000](http://localhost:3000).
-
----
-
-### 3. Compilación y Despliegue de Producción Local
-
-Para ejecutar la versión compilada y optimizada para alto rendimiento:
-
-```bash
-# 1. Generar la compilación estática y bundles de producción
+# 4. Modo producción local
 npm run build
-
-# 2. Iniciar el servidor Next.js en producción
 npm run start -- -p 3000
 ```
 
----
-
-### 4. Despliegue en la Nube (Vercel)
-
-> [!IMPORTANT]
-> La **Web Serial API** exige un contexto seguro (**HTTPS**) o `localhost`. Desplegar en **Vercel** proporciona automáticamente un certificado SSL/TLS con HTTPS gratuito, permitiendo que cualquier usuario pueda conectar su ESP32 por USB directamente desde la web.
-
-1. Sube tu código a GitHub.
-2. Ingresa a [vercel.com](https://vercel.com) e inicia sesión con tu cuenta.
-3. Haz clic en **"Add New Project"** e importa el repositorio `d3im3r-flasher-lab`.
-4. Deja la configuración predeterminada:
-   - **Framework Preset**: Next.js
-   - **Root Directory**: `./`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `.next`
-5. Haz clic en **Deploy**. En menos de 2 minutos tendrás tu URL `https://tu-proyecto.vercel.app` completamente operativa con soporte Web Serial por HTTPS.
+Abre [http://localhost:3000](http://localhost:3000).
 
 ---
 
-### 5. Despliegue con Docker (Opcional)
+## 📋 Placas Compatibles
 
-Puedes construir y ejecutar la aplicación dentro de un contenedor estándar:
-
-```dockerfile
-# Dockerfile
-FROM node:22-alpine AS runner
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY . .
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "run", "start"]
-```
-
-```bash
-docker build -t flasherlab-studio .
-docker run -d -p 3000:3000 --name flasherlab flasherlab-studio
-```
+| Microcontrolador | Arquitectura | Conexión USB | Web Serial |
+| :--- | :--- | :--- | :---: |
+| **Denky32 / ESP32 DevKit** | Xtensa dual-core 240 MHz | USB-UART (CP2102, CH340, FTDI) | ✅ |
+| **ESP32-S3** (DevKitC-1, Touch LCD) | Xtensa dual-core | USB Nativo / USB-JTAG | ✅ |
+| **ESP32-C3** (SuperMini, DevKitM-1) | RISC-V 160 MHz | USB-CDC / UART | ✅ |
+| **ESP32-CAM** (AI-Thinker) | Xtensa dual-core + PSRAM | Adaptador USB-TTL / FTDI | ✅ |
 
 ---
 
-## 🔬 Flujo de Trabajo y Modos de Flasheo
-
-### 1. Binario Unificado (Merged `0x0000`) — Recomendado
-Cuando compilas un proyecto ESP32 en PlatformIO o Arduino IDE, se generan normalmente tres archivos:
-- `bootloader.bin` (offset `0x1000`)
-- `partitions.bin` (offset `0x8000`)
-- `firmware.bin` (offset `0x10000`)
-
-Al unificarlos con el comando `esptool.py merge_bin` o mediante el compilador cloud, obtienes un único archivo `firmware-merged.bin`. **flasherLab Studio** graba este binario en la dirección base `0x0000`, garantizando que todas las cabeceras de arranque y particiones queden en su posición exacta sin riesgo de incompatibilidades.
-
-### 2. Conmutación Automática y Hardware Reset
-- Al pulsar **Conectar**, el puerto se abre en modo Monitor Serie continuo para escuchar los mensajes de la placa.
-- Al pulsar **Flashear ESP32 Ahora**, el monitor libera el puerto de forma transparente, `esptool-js` toma el control a alta velocidad (hasta 921600 baudios), borra o escribe la memoria Flash, y al finalizar envía un pulso de hardware en las líneas RTS/DTR para reiniciar el ESP32 en código de usuario.
-- Inmediatamente después, el monitor serie se reanuda automáticamente para mostrar los primeros registros de arranque de la aplicación.
-
----
-
-## 📋 Placas y Microcontroladores Compatibles
-
-| Microcontrolador | Arquitectura | Conexión USB | Soporte Web Serial |
-| :--- | :--- | :--- | :--- |
-| **ESP32 Clásico** (DevKit, Denky32, DOIT) | Xtensa dual-core 240 MHz | USB-UART (CP2102, CH340, FTDI) | ✅ Nativo |
-| **ESP32-S3** (DevKitC-1, XIAO S3) | Xtensa dual-core con vector ext. | USB Nativo / USB-JTAG | ✅ Nativo |
-| **ESP32-C3** (SuperMini, DevKitM-1) | RISC-V single-core 160 MHz | USB-CDC / UART | ✅ Nativo |
-| **ESP32-CAM** (AI-Thinker) | Xtensa dual-core | Módulo FTDI externo | ✅ Nativo |
-
----
-
-## 🏗️ Arquitectura Feature-First
-
-El proyecto sigue una estructura limpia, escalable y modular donde cada característica encapsula sus componentes, ganchos de estado (*hooks*) y tipos:
+## 🏗️ Arquitectura del Proyecto
 
 ```text
-src/
-├── app/                         # App Router de Next.js
-│   ├── layout.tsx               # Metadatos globales y fuentes Geist
-│   ├── page.tsx                 # Dashboard integrador principal
-│   └── globals.css              # Tokens de color y temas CSS
-├── features/
-│   ├── connection/              # Web Serial API, estado de enlace y Hardware Reset
-│   │   ├── components/device-connect-card.tsx
-│   │   ├── hooks/use-esp-connection.ts
-│   │   ├── types.ts
-│   │   └── index.ts
-│   ├── flasher/                 # Flasheador esptool-js, cola de binarios y modo merged
-│   │   ├── components/flash-manager-card.tsx
-│   │   ├── hooks/use-flasher.ts
-│   │   ├── types.ts
-│   │   └── index.ts
-│   ├── serial-monitor/          # Consola serie interactiva, autoscroll y exportación
-│   │   ├── components/serial-console.tsx
-│   │   ├── hooks/use-serial-monitor.ts
-│   │   ├── types.ts
-│   │   └── index.ts
-│   ├── ota-update/              # Actualizaciones de firmware por red Wi-Fi local
-│   │   ├── components/ota-card.tsx
-│   │   ├── hooks/use-ota.ts
-│   │   ├── types.ts
-│   │   └── index.ts
-│   └── cloud-compiler/          # Pipeline de compilación y empaquetado merged
-│       ├── components/cloud-compile-card.tsx
-│       ├── types.ts
-│       └── index.ts
-└── shared/                      # Primitivas de UI e identidad visual
-    ├── components/
-    │   ├── header.tsx           # Cabecera oficial microROS Studio + d3im3r
-    │   ├── brand-signature.tsx  # Firma visual adaptable a claro/oscuro
-    │   ├── d3im3r-logo.tsx      # Logotipo vectorial owl-chip
-    │   ├── status-badge.tsx     # Insignias de estado de conexión y progreso
-    │   └── theme-toggle.tsx     # Selector de tema (Sol / Luna)
-    ├── hooks/
-    │   └── use-theme.ts         # Hook de tema seguro con useSyncExternalStore
-    └── lib/
-        └── utils.ts             # Utilidades de formato, bytes y conversión hexadecimal
+flasherLab-Studio/
+├── .github/workflows/
+│   └── compile-firmware.yml     # Runner PlatformIO + caché + merge-bin.py + artefactos
+├── firmware-templates/
+│   ├── microros/                # Plantilla base ROS 2 Humble (colcon.meta, helpers, merge-bin.py)
+│   └── general/                 # Plantilla base General ESP32 Blink + Portal + OTA
+├── public/firmwares/            # Binarios reales precompilados (merged + app OTA)
+├── src/
+│   ├── app/
+│   │   ├── api/auth/[...all]/   # Endpoints better-auth
+│   │   ├── api/compile/         # Compilador híbrido (GitHub Actions / PlatformIO local)
+│   │   └── api/ota/             # Proxy OTA para redes LAN
+│   ├── features/
+│   │   ├── auth/                # Login, roles y panel de administración
+│   │   ├── cloud-compiler/      # Editor main.cpp + platformio.ini y polling de compilación
+│   │   ├── connection/          # Web Serial API, baudrate dinámico y Hardware Reset
+│   │   ├── factory-reset/       # Borrado total Flash / NVS
+│   │   ├── firmware-catalog/    # Catálogo Zero-Install
+│   │   ├── flasher/             # Motor esptool-js y modal de confirmación
+│   │   ├── help/                # Manual operativo bilingüe EN / ES
+│   │   ├── language/            # Internacionalización EN / ES
+│   │   ├── ota-update/          # Actualizador OTA Wi-Fi y modal de confirmación
+│   │   └── serial-monitor/      # Consola serie con baudrate en caliente y pausa anti-flood
+│   └── shared/                  # Header, Sidebar, temas claro/oscuro e identidad d3im3r
+└── .env.example                 # Plantilla de variables de entorno para despliegue
 ```
 
 ---
 
-## 🧪 Pruebas y Verificación de Código
-
-El repositorio cuenta con validación estricta de TypeScript y reglas de ESLint 9 para React 19:
+## 🧪 Verificación antes de Desplegar
 
 ```bash
-# 1. Comprobación estricta de tipos de TypeScript (0 errores)
 npx tsc --noEmit
-
-# 2. Análisis estático y reglas de hooks React 19 (0 problemas)
 npm run lint
-
-# 3. Compilación de producción con Turbopack
 npm run build
 ```
 
 ---
 
-## 👨‍💻 Autor y Créditos
+## 👨‍💻 Autor y Licencia
 
-- **Desarrollado por:** [Deimer Miranda Montoya (`d3im3r`)](https://github.com/d3im3r)
-- **Identidad de Marca:** Logotipos y firma vectorial oficial extraídos de [d3im3r-brand-assets](https://github.com/d3im3r/d3im3r-brand-assets).
-- **Inspiración y Ecosistema:** Diseñado como banco de pruebas y módulo complementario de [microROS-Studio](https://github.com/d3im3r/microROS-Studio).
-
----
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia **MIT** — consulta el archivo `LICENSE` para más detalles.
+* **Autor:** [Deimer Miranda Montoya (`d3im3r`)](https://github.com/d3im3r)
+* **Ecosistema:** Diseñado como suite complementaria de [microROS-Studio](https://github.com/d3im3r/microROS-Studio)
+* **Licencia:** MIT

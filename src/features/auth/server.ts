@@ -102,19 +102,30 @@ const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 export const isGoogleAuthConfigured = Boolean(googleClientId && googleClientSecret);
 
 const configuredUrl = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
+const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/\/+$/, "")}`
+  : undefined;
+const vercelPreviewUrl = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL.trim().replace(/\/+$/, "")}`
+  : undefined;
+
 const baseURL = process.env.NODE_ENV === "development"
   ? "http://localhost:3000"
-  : configuredUrl || "http://localhost:3000";
+  : configuredUrl || vercelProdUrl || vercelPreviewUrl || "http://localhost:3000";
 
 export const auth = betterAuth({
   database: getDatabase(),
   secret: process.env.BETTER_AUTH_SECRET || "flasherlab-studio-auth-secret-key-esp32-2026",
   baseURL,
-  trustedOrigins: [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    ...(configuredUrl ? [configuredUrl] : []),
-  ],
+  trustedOrigins: Array.from(
+    new Set([
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      ...(configuredUrl ? [configuredUrl] : []),
+      ...(vercelProdUrl ? [vercelProdUrl] : []),
+      ...(vercelPreviewUrl ? [vercelPreviewUrl] : []),
+    ])
+  ),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

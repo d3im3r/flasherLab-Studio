@@ -366,6 +366,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Disparo de compilación en GitHub Actions si hay token configurado
     if (token && action === "dispatch") {
+      const dispatchStartedAt = Date.now() - 5000;
       const dispatchRes = await fetch(
         `https://api.github.com/repos/${repo}/actions/workflows/compile-firmware.yml/dispatches`,
         {
@@ -398,26 +399,33 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      await new Promise((r) => setTimeout(r, 2500));
+      // Buscar específicamente la corrida recién creada en compile-firmware.yml (con reintentos cortos)
+      let latestRunId: number | null = null;
+      let latestRunUrl: string | null = null;
 
-      const runsRes = await fetch(
-        `https://api.github.com/repos/${repo}/actions/runs?event=workflow_dispatch&per_page=1`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/vnd.github+json",
-          },
-        }
-      );
+      for (let attempt = 0; attempt < 3 && !latestRunId; attempt++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const runsRes = await fetch(
+          `https://api.github.com/repos/${repo}/actions/workflows/compile-firmware.yml/runs?event=workflow_dispatch&per_page=5`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+            },
+          }
+        );
 
-      let latestRunId = null;
-      let latestRunUrl = null;
-      if (runsRes.ok) {
-        const runsData = await runsRes.json();
-        const latest = runsData.workflow_runs?.[0];
-        if (latest) {
-          latestRunId = latest.id;
-          latestRunUrl = latest.html_url;
+        if (runsRes.ok) {
+          const runsData = await runsRes.json();
+          const runs: Array<{ id: number; html_url: string; created_at?: string }> =
+            runsData.workflow_runs || [];
+          const matched = runs.find(
+            (r) => r.created_at && new Date(r.created_at).getTime() >= dispatchStartedAt
+          );
+          if (matched) {
+            latestRunId = matched.id;
+            latestRunUrl = matched.html_url;
+          }
         }
       }
 

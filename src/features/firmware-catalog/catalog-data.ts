@@ -70,81 +70,81 @@ export const FIRMWARE_CATALOG: FirmwareItem[] = [
   // -------------------------------------------------------------
   {
     id: "denky32-microros-full",
-    title: "micro-ROS Humble Node + Portal flasherLab-Setup + OTA",
+    title: "micro-ROS Humble Node + Portal ESP32_ROS_AP + OTA",
     category: "microros",
     board: "denky32",
     badge: "Probado en Hardware",
     tagline: "Template oficial listo para producción en ROS 2 Humble",
     description:
-      "Publicador y suscriptor ROS 2 con reconexión continua al Agent. Incluye portal cautivo 'flasherLab-Setup' para configurar Wi-Fi e IP del Agent en memoria NVS permanente, más servidor de actualizaciones OTA inalámbricas.",
+      "Nodo micro-ROS Humble (dominio 13) con publicadores /counter y /chip_temperature, suscriptor /led en GPIO 2, portal cautivo 'ESP32_ROS_AP' (clave 12345678) con NVS, detección OLED/Serial y servidor OTA /update.",
     features: [
-      "Access Point 'flasherLab-Setup' (192.168.4.1) con redirección DNS automática",
+      "Access Point 'ESP32_ROS_AP' (192.168.4.1 · clave 12345678) con rescate Wi-Fi y Agent",
       "Almacenamiento persistente en Preferences NVS (SSID, Contraseña, IP de Agente)",
-      "Publicador std_msgs/Int32 en topic /chatter y Ping al Agente con delay no bloqueante",
-      "Actualizador OTA integrado en endpoint /update con CORS habilitado",
-      "Pulsar botón BOOT al encender fuerza el portal de configuración",
+      "Publicadores /counter (Int32) y /chip_temperature (Float32) + suscriptor /led (Bool)",
+      "Indicador LED de estado en GPIO 2 (150ms Portal AP · doble destello Portal Agent)",
+      "Actualizador OTA integrado en endpoint /update con CORS/PNA y soporte OLED SH110X",
+      "Pulsar botón BOOT (GPIO 0) al encender borra NVS y fuerza el portal de configuración",
     ],
-    portalSsid: "flasherLab-Setup",
+    portalSsid: "ESP32_ROS_AP",
     portalIp: "192.168.4.1",
     otaSupported: true,
     defaultAddress: 0x0000,
     firmwareFilename: "denky32-microros-ota-merged.bin",
-    binarySizeEstimate: "904 KB (Merged)",
+    binarySizeEstimate: "946 KB (Merged)",
     binaryPath: "/firmwares/denky32-microros-ota-merged.bin",
     otaBinaryPath: "/firmwares/denky32-microros-ota.bin",
     otaFilename: "denky32-microros-ota.bin",
     cppSourcePreview: `// ==============================================================
-// micro-ROS Humble + Portal Cautivo 'flasherLab-Setup' + OTA
+// micro-ROS Humble + Portal Cautivo 'ESP32_ROS_AP' + OTA
 // Compatible con Denky32 / ESP32 WROOM-32
 // ==============================================================
 #include <Arduino.h>
-#include <WiFi.h>
-#include <Preferences.h>
-#include <DNSServer.h>
-#include <WebServer.h>
-#include <micro_ros_platformio.h>
-#include <rcl/rcl.h>
-#include <rclc/rclc.h>
-#include <std_msgs/msg/int32.h>
+#include "MicroROSHelper.h"
 #include "OTAHelper.h"
+#include "NetworkPortalHelper.h"
+#include <std_msgs/msg/bool.h>
+#include <std_msgs/msg/int32.h>
+#include <std_msgs/msg/float32.h>
 
-#define CONFIG_AP_SSID "flasherLab-Setup"
-#define CONFIG_AP_PASS "12345678"
-#define CONFIG_BUTTON_PIN 0
+const size_t ROS_DOMAIN = 13;
+const size_t EXECUTOR_HANDLES = 3;
+const char NODE_NAME[] = "micro_ros_node";
 
+MicroROSHelper ros;
 OTAHelper ota;
-Preferences prefs;
-DNSServer dnsServer;
-WebServer server(80);
-
-rcl_publisher_t publisher;
-std_msgs__msg__Int32 msg;
-rclc_executor_t executor;
-rcl_node_t node;
+NetworkPortalHelper portal;
+NetworkConfig net_cfg;
 
 void setup() {
   Serial.begin(115200);
-  pinMode(CONFIG_BUTTON_PIN, INPUT_PULLUP);
+  pinMode(2, OUTPUT);
+  digitalWrite(2, LOW);
 
-  // Portal flasherLab-Setup en caso de botón BOOT presionado
-  if (digitalRead(CONFIG_BUTTON_PIN) == LOW) {
-    startPortal("flasherLab-Setup");
+  portal.setStatusLedPin(2);
+  portal.initOLED(0x3C);
+
+  // Carga NVS o abre portal AP 'ESP32_ROS_AP' (192.168.4.1)
+  if (!portal.loadConfig(net_cfg)) {
+    portal.startFullPortal();
+    return;
   }
 
-  // Carga credenciales NVS y conecta Wi-Fi
-  connectNetworkFromNVS();
+  bool ok = ros.beginWiFi(NODE_NAME, EXECUTOR_HANDLES, ROS_DOMAIN,
+      net_cfg.ssid.c_str(), net_cfg.password.c_str(), net_cfg.agent_ip, net_cfg.agent_port);
+  if (!ok) {
+    portal.handleFailure(ros.wifiConnected(), net_cfg);
+    return;
+  }
 
-  // Inicia servicio OTA en http://<ESP32_IP>/update
-  ota.begin("esp32-microros-node");
-
-  // Inicia transporte micro-ROS UDP
-  set_microros_wifi_transports(ssid, pass, agent_ip, 8888);
-  initMicroROS();
+  ota.begin();
+  ros.setIdleCallback([]() { ota.handle(); });
+  // Crea /counter (Int32), /chip_temperature (Float32) y /led (Bool)
 }
 
 void loop() {
   ota.handle();
-  rclc_executor_spin_some(&executor, RCL_MS_TO_NS(10));
+  ros.spinSome(10);
+  delay(10);
 }`,
   },
 
@@ -290,6 +290,73 @@ void loop() {
   // -------------------------------------------------------------
   // IOT & CONTROL AUTÓNOMO (SIN ROS): DENKY32 / ESP32 DEV
   // -------------------------------------------------------------
+  {
+    id: "denky32-general-blink-ota",
+    title: "ESP32 General Blink + Portal ESP32_CONFIG_AP + OTA",
+    category: "standalone_iot",
+    board: "denky32",
+    badge: "Probado en Hardware",
+    tagline: "Plantilla base ligera sin micro-ROS con Wi-Fi, NVS, OLED/Serial y OTA",
+    description:
+      "Firmware autónomo compilado con PlatformIO (sin micro-ROS). Incluye portal cautivo 'ESP32_CONFIG_AP' (clave 12345678) en 192.168.4.1, almacenamiento NVS, detección OLED SH110X con fallback a Serial, servidor OTA /update y Blink no bloqueante en GPIO 2.",
+    features: [
+      "Access Point 'ESP32_CONFIG_AP' (192.168.4.1 · clave 12345678) con redirección DNS",
+      "Almacenamiento persistente Wi-Fi en Preferences NVS y botón BOOT (GPIO 0) para reset",
+      "Indicador LED en GPIO 2: parpadeo rápido (150ms) en Portal AP · 1s en operación normal",
+      "Detección automática de pantalla OLED SH110X (0x3C/0x3D) o salida transparente por Serial",
+      "Actualizador inalámbrico OTA en /update con cabeceras CORS y Private Network Access",
+    ],
+    portalSsid: "ESP32_CONFIG_AP",
+    portalIp: "192.168.4.1",
+    otaSupported: true,
+    defaultAddress: 0x0000,
+    firmwareFilename: "general-esp32-blink-ota-merged.bin",
+    binarySizeEstimate: "868 KB (Merged)",
+    binaryPath: "/firmwares/general-esp32-blink-ota-merged.bin",
+    otaBinaryPath: "/firmwares/general-esp32-blink-ota.bin",
+    otaFilename: "general-esp32-blink-ota.bin",
+    cppSourcePreview: `// ==============================================================
+// ESP32 General Template: Wi-Fi + Portal Cautivo + OTA + Blink
+// Compatible con Denky32 / ESP32 WROOM-32
+// ==============================================================
+#include <Arduino.h>
+#include <WiFi.h>
+#include "OTAHelper.h"
+#include "NetworkPortalHelper.h"
+
+const uint8_t LED_PIN = 2;
+const int BOOT_PIN = 0;
+
+NetworkPortalHelper portal;
+OTAHelper ota;
+NetworkConfig net_cfg;
+bool led_state = false;
+uint32_t last_blink_ms = 0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  portal.setStatusLedPin(LED_PIN);
+  portal.initOLED(0x3C);
+
+  if (!portal.loadConfig(net_cfg) || !portal.connectWiFi(net_cfg, 10000)) {
+    portal.startPortal("ESP32_CONFIG_AP", "12345678");
+    return;
+  }
+
+  ota.begin();
+}
+
+void loop() {
+  ota.handle();
+  if (millis() - last_blink_ms >= 1000) {
+    last_blink_ms = millis();
+    led_state = !led_state;
+    digitalWrite(LED_PIN, led_state ? HIGH : LOW);
+  }
+}`,
+  },
+
   {
     id: "denky32-iot-webserver",
     title: "Servidor Web Dashboard Autónomo + Portal flasherLab-Setup + OTA",

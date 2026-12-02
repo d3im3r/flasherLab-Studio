@@ -477,7 +477,7 @@ export function HelpDialog({
           {/* Footer */}
           <footer className="flex shrink-0 items-center justify-between border-t border-app-grid bg-app-panel px-6 py-3">
             <span className="text-[11px] font-mono text-app-muted">
-              flasherLab Studio v0.2.0-beta · microROS Studio Integration
+              flasherLab Studio v0.0.1-beta · microROS Studio Integration
             </span>
             <button
               type="button"
