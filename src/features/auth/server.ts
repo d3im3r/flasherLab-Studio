@@ -85,6 +85,21 @@ function isRemotePostgresHost(connectionString: string): boolean {
   return !/\/\/[^/]*@(localhost|127\.0\.0\.1)(:|\/)/i.test(connectionString);
 }
 
+function sanitizePgConnectionString(connectionString: string, useTls: boolean): string {
+  if (!useTls) return connectionString;
+  try {
+    const parsed = new URL(connectionString);
+    // pg-connection-string convierte sslmode=require en verify-full y pisa ssl.rejectUnauthorized=false
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("sslrootcert");
+    parsed.searchParams.delete("sslcert");
+    parsed.searchParams.delete("sslkey");
+    return parsed.toString();
+  } catch {
+    return connectionString.replace(/([?&])sslmode=[^&]*/gi, "$1").replace(/[?&]$/, "");
+  }
+}
+
 function getDatabase() {
   const connectionString = process.env.DATABASE_URL?.trim();
   const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
@@ -99,8 +114,13 @@ function getDatabase() {
           normalizedConnectionString.includes("neon.tech") ||
           normalizedConnectionString.includes("sslmode=require"));
 
+      const finalConnectionString = sanitizePgConnectionString(
+        normalizedConnectionString,
+        useTls
+      );
+
       globalForAuth.__flasherlabPgPool = new Pool({
-        connectionString: normalizedConnectionString,
+        connectionString: finalConnectionString,
         max: process.env.VERCEL ? 3 : 5,
         idleTimeoutMillis: 15000,
         connectionTimeoutMillis: 10000,
