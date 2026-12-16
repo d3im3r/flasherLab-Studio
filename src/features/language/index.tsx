@@ -5,13 +5,65 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { Languages } from "lucide-react";
 import { translateText, type Language } from "./messages";
 
 const STORAGE_KEY = "flasherlab-language";
+
+const listeners = new Set<() => void>();
+let cachedLanguage: Language | null = null;
+
+function subscribeLanguage(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY) {
+      cachedLanguage = null;
+      listener();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
+
+function getClientLanguage(): Language {
+  if (cachedLanguage) return cachedLanguage;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "es" || stored === "en") {
+      cachedLanguage = stored;
+      return stored;
+    }
+  } catch {
+    // Storage unavailable fallback
+  }
+  return "en";
+}
+
+function getServerLanguage(): Language {
+  return "en";
+}
+
+function setStoredLanguage(next: Language) {
+  cachedLanguage = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // In-memory fallback
+  }
+  for (const listener of listeners) {
+    listener();
+  }
+}
 
 interface LanguageContextType {
   language: Language;
@@ -26,35 +78,23 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en");
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === "es" || stored === "en") {
-        setLanguage(stored);
-      }
-    } catch {
-      // Storage unavailable fallback
-    }
-  }, []);
+  const language = useSyncExternalStore(
+    subscribeLanguage,
+    getClientLanguage,
+    getServerLanguage
+  );
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   const select = useCallback((next: Language) => {
-    setLanguage(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // In-memory fallback
-    }
+    setStoredLanguage(next);
   }, []);
 
   const toggleLanguage = useCallback(() => {
-    select(language === "en" ? "es" : "en");
-  }, [language, select]);
+    setStoredLanguage(language === "en" ? "es" : "en");
+  }, [language]);
 
   return (
     <LanguageContext.Provider value={{ language, select, toggleLanguage }}>

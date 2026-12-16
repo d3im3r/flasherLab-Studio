@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentFeedback: true,
+  outputFileTracingExcludes: {
+    "/api/compile": ["./public/firmwares/**", "./.cache/**", "./.data/**"],
+    "/api/ota": ["./public/firmwares/**", "./.cache/**", "./.data/**"],
+    "/api/auth/[...all]": ["./public/firmwares/**", "./.cache/**"],
   },
   turbopack: {
     rules: {

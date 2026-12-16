@@ -3,10 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import {
   Cloud,
-  Code2,
   FileCode,
   Settings,
-  Sparkles,
   Bot,
   Zap,
   Check,
@@ -17,16 +15,12 @@ import {
   ExternalLink,
   Flame,
   Wifi,
-  ShieldCheck,
   CheckCircle2,
-  AlertCircle,
   KeyRound,
-  Layers,
   Cpu,
 } from "lucide-react";
 import type { FlashFileEntry } from "@/features/flasher/types";
 import {
-  CompilerTemplate,
   TEMPLATE_MICROROS,
   TEMPLATE_GENERAL,
   COMPILER_BOARDS,
@@ -68,9 +62,15 @@ export function CloudCompileCard({
   // Placa seleccionada
   const [selectedBoard, setSelectedBoard] = useState<string>("denky32");
 
-  // Configuración de GitHub
-  const [githubRepo, setGithubRepo] = useState<string>("d3im3r/flasherLab-Studio");
-  const [githubToken, setGithubToken] = useState<string>("");
+  // Configuración de GitHub (lazy init en cliente, oculto inicialmente por showGithubSettings=false)
+  const [githubRepo, setGithubRepo] = useState<string>(() => {
+    if (typeof window === "undefined") return "d3im3r/flasherLab-Studio";
+    return localStorage.getItem("flasherlab_gh_repo") || "d3im3r/flasherLab-Studio";
+  });
+  const [githubToken, setGithubToken] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem("flasherlab_gh_token") || "";
+  });
   const [showGithubSettings, setShowGithubSettings] = useState<boolean>(false);
 
   // Estado del proceso de compilación
@@ -86,27 +86,19 @@ export function CloudCompileCard({
   }>({ merged: null, otaFile: null });
 
   const terminalEndRef = useRef<HTMLDivElement>(null);
-  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollCancelledRef = useRef<boolean>(false);
 
   const stopPolling = () => {
+    pollCancelledRef.current = true;
     if (pollTimerRef.current) {
-      clearInterval(pollTimerRef.current);
+      clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
     }
   };
 
   useEffect(() => {
     return () => stopPolling();
-  }, []);
-
-  // Cargar token guardado en localStorage al montar
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedToken = localStorage.getItem("flasherlab_gh_token");
-      if (savedToken) setGithubToken(savedToken);
-      const savedRepo = localStorage.getItem("flasherlab_gh_repo");
-      if (savedRepo) setGithubRepo(savedRepo);
-    }
   }, []);
 
   // Autoscroll del log de compilación
@@ -188,18 +180,15 @@ export function CloudCompileCard({
     }
   };
 
-  // Helper para cargar binarios reales devueltos por PlatformIO local o GitHub Actions
-  const applyCompiledBinaries = (
-    mergedBase64: string,
-    appBase64: string,
+  // Helper para cargar binarios reales a partir de Uint8Array (streaming o base64)
+  const applyCompiledBinaryBytes = (
+    mergedBytes: Uint8Array,
+    appBytes: Uint8Array,
     logs?: string,
     message?: string,
     targetBoard = selectedBoard,
     targetTemplate = selectedTemplateId
   ) => {
-    const mergedBytes = decodeBase64ToBytes(mergedBase64);
-    const appBytes = decodeBase64ToBytes(appBase64);
-
     const mergedEntry: FlashFileEntry = {
       id: `cloud-${targetBoard}-${Date.now()}`,
       name: `${targetTemplate}-${targetBoard}-merged.bin`,
@@ -244,9 +233,65 @@ export function CloudCompileCard({
     );
   };
 
+  const applyCompiledBinaries = (
+    mergedBase64: string,
+    appBase64: string,
+    logs?: string,
+    message?: string,
+    targetBoard = selectedBoard,
+    targetTemplate = selectedTemplateId
+  ) => {
+    applyCompiledBinaryBytes(
+      decodeBase64ToBytes(mergedBase64),
+      decodeBase64ToBytes(appBase64),
+      logs,
+      message,
+      targetBoard,
+      targetTemplate
+    );
+  };
+
+  const downloadCompiledBinariesFromUrls = async (
+    mergedUrl: string,
+    appUrl: string,
+    tokenHeader?: string,
+    message?: string,
+    targetBoard = selectedBoard,
+    targetTemplate = selectedTemplateId
+  ) => {
+    const headers: Record<string, string> = {};
+    if (tokenHeader && mergedUrl.startsWith("/api/")) {
+      headers["x-github-token"] = tokenHeader;
+    }
+
+    const [mergedRes, appRes] = await Promise.all([
+      fetch(mergedUrl, { headers }),
+      fetch(appUrl, { headers }),
+    ]);
+
+    if (!mergedRes.ok || !appRes.ok) {
+      throw new Error("No se pudieron descargar los binarios compilados desde el servidor.");
+    }
+
+    const [mergedBuf, appBuf] = await Promise.all([
+      mergedRes.arrayBuffer(),
+      appRes.arrayBuffer(),
+    ]);
+
+    applyCompiledBinaryBytes(
+      new Uint8Array(mergedBuf),
+      new Uint8Array(appBuf),
+      undefined,
+      message,
+      targetBoard,
+      targetTemplate
+    );
+  };
+
   // Compilar con GitHub Actions o PlatformIO local nativo
   const handleStartCompile = async () => {
     stopPolling();
+    pollCancelledRef.current = false;
     setCompileStatus("dispatching");
     setCompileLogs([
       `[PlatformIO Cloud Builder] Iniciando proceso de compilación...`,
@@ -279,42 +324,93 @@ export function CloudCompileCard({
 
       if (data.mergedBinBase64 && data.appBinBase64) {
         applyCompiledBinaries(data.mergedBinBase64, data.appBinBase64, data.logs, data.message);
-      } else if (data.dispatched && data.runUrl) {
-        setActiveRunUrl(data.runUrl);
+      } else if (data.mergedUrl && data.appUrl) {
+        await downloadCompiledBinariesFromUrls(
+          data.mergedUrl,
+          data.appUrl,
+          githubToken.trim() || undefined,
+          data.message
+        );
+      } else if (data.dispatched && (data.runId || data.buildId)) {
+        if (data.runUrl) setActiveRunUrl(data.runUrl);
         setCompileLogs((prev) => [
           ...prev,
-          `[GitHub Actions] ✅ Workflow disparado exitosamente en runner de GitHub.`,
-          `[GitHub Actions] URL de Ejecución: ${data.runUrl}`,
+          `[GitHub Actions] ✅ Workflow disparado exitosamente (ID: ${data.buildId || data.runId}).`,
+          ...(data.runUrl ? [`[GitHub Actions] URL de Ejecución: ${data.runUrl}`] : []),
           `[GitHub Actions] Esperando compilación y descarga automática de binarios...`,
         ]);
         setCompileStatus("compiling");
 
-        if (data.runId) {
-          const runId = data.runId;
-          const activeRepo = githubRepo.trim() || undefined;
-          const activeToken = githubToken.trim() || undefined;
-          const activeTemplate = selectedTemplateId;
-          const activeBoard = selectedBoard;
+        let currentRunId: string | number | null = data.runId ?? null;
+        const activeBuildId: string | undefined = data.buildId;
+        const activeRepo = githubRepo.trim() || undefined;
+        const activeToken = githubToken.trim() || undefined;
+        const activeTemplate = selectedTemplateId;
+        const activeBoard = selectedBoard;
+        const startedAt = Date.now();
+        const MAX_POLL_DURATION_MS = 12 * 60 * 1000; // 12 minutos máximo
+        let attempt = 0;
 
-          pollTimerRef.current = setInterval(async () => {
+        const scheduleNextPoll = () => {
+          if (pollCancelledRef.current) return;
+          // Backoff progresivo: 8s -> 10s -> 12s -> 15s (reduce 3x la carga sobre GitHub API)
+          const delayMs = attempt < 2 ? 8000 : attempt < 5 ? 12000 : 15000;
+          attempt += 1;
+
+          pollTimerRef.current = setTimeout(async () => {
+            if (pollCancelledRef.current) return;
+
+            if (Date.now() - startedAt > MAX_POLL_DURATION_MS) {
+              stopPolling();
+              const timeoutMsg = "Tiempo de espera excedido (12 min). Revisa el estado en GitHub Actions.";
+              setCompileStatus("error");
+              setCompileLogs((prev) => [...prev, `[GitHub Actions] ❌ ${timeoutMsg}`]);
+              onLog(`[Compilador Error] ${timeoutMsg}`, "error");
+              return;
+            }
+
             try {
               const statusRes = await fetch("/api/compile", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   action: "status",
-                  runId,
+                  runId: currentRunId,
+                  buildId: activeBuildId,
                   repo: activeRepo,
                   token: activeToken,
                   templateType: activeTemplate,
                 }),
               });
               const statusData = await statusRes.json();
-              if (!statusRes.ok) return;
+              if (!statusRes.ok) {
+                scheduleNextPoll();
+                return;
+              }
+
+              if (statusData.runId && !currentRunId) {
+                currentRunId = statusData.runId;
+              }
+              if (statusData.html_url) {
+                setActiveRunUrl(statusData.html_url);
+              }
 
               if (statusData.status === "completed") {
                 stopPolling();
-                if (
+                if (statusData.conclusion === "success" && statusData.mergedUrl && statusData.appUrl) {
+                  setCompileLogs((prev) => [
+                    ...prev,
+                    `[GitHub Actions] 📦 Compilación completada. Descargando binarios reales...`,
+                  ]);
+                  await downloadCompiledBinariesFromUrls(
+                    statusData.mergedUrl,
+                    statusData.appUrl,
+                    activeToken,
+                    "Artefactos reales descargados desde GitHub Actions.",
+                    activeBoard,
+                    activeTemplate
+                  );
+                } else if (
                   statusData.conclusion === "success" &&
                   statusData.mergedBinBase64 &&
                   statusData.appBinBase64
@@ -333,12 +429,17 @@ export function CloudCompileCard({
                   setCompileLogs((prev) => [...prev, `[GitHub Actions] ❌ ${errMsg}`]);
                   onLog(`[Compilador Error] ${errMsg}`, "error");
                 }
+                return;
               }
             } catch {
-              // Ignorar fallos transitorios de red en polling
+              // Ignorar fallos transitorios de red en polling y continuar
             }
-          }, 5000);
-        }
+
+            scheduleNextPoll();
+          }, delayMs);
+        };
+
+        scheduleNextPoll();
       } else {
         throw new Error("El compilador no devolvió binarios válidos.");
       }

@@ -56,25 +56,10 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated?: () => void }
         }
       } else {
         // Sign in attempt
-        let res = await signIn.email({
+        const res = await signIn.email({
           email: targetEmail,
           password,
         });
-
-        // If it's super admin and fails because user doesn't exist yet, auto-create admin account!
-        if (res.error && isSuperAdmin) {
-          const autoSignup = await signUp.email({
-            name: name.trim() || "Deimer Miranda",
-            email: targetEmail,
-            password,
-          });
-          if (!autoSignup.error) {
-            res = await signIn.email({
-              email: targetEmail,
-              password,
-            });
-          }
-        }
 
         if (res.error) {
           if (

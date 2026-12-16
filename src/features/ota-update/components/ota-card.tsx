@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Wifi,
   Upload,
@@ -15,10 +15,6 @@ import {
   AlertTriangle,
   Globe,
   ShieldCheck,
-  CheckCircle2,
-  HardDrive,
-  Activity,
-  Layers,
 } from "lucide-react";
 import { useOta } from "../hooks/use-ota";
 import { formatBytes } from "@/shared/lib/utils";
@@ -85,15 +81,29 @@ void setupOTA() {
 // otaServer.handleClient();
 `;
 
+const emptySubscribe = () => () => {};
+function getIsHttpsOrigin(): boolean {
+  return typeof window !== "undefined" && window.location.protocol === "https:";
+}
+function getServerIsHttpsOrigin(): boolean {
+  return false;
+}
+
 export function OtaCard({
   onLog,
   selectedFile: propsSelectedFile,
   onFileChange,
 }: OtaCardProps) {
   const { translate } = useLanguage();
+  const isHttpsOrigin = useSyncExternalStore(
+    emptySubscribe,
+    getIsHttpsOrigin,
+    getServerIsHttpsOrigin
+  );
   const [ip, setIp] = useState("192.168.1.19");
   const [endpoint, setEndpoint] = useState("/update");
-  const [useProxy, setUseProxy] = useState(true);
+  const [proxyOverride, setProxyOverride] = useState<boolean | null>(null);
+  const useProxy = proxyOverride ?? !isHttpsOrigin;
   const [showCodeGuide, setShowCodeGuide] = useState(false);
   const [copied, setCopied] = useState(false);
   const [localFile, setLocalFile] = useState<File | null>(null);
@@ -132,26 +142,54 @@ export function OtaCard({
     setPingStatus("checking");
     const cleanIp = ip.trim().replace(/^http:\/\//, "").replace(/\/$/, "");
     try {
-      const res = await fetch(
-        `/api/ota?target=${encodeURIComponent(`http://${cleanIp}/`)}`
-      );
-      const data = await res.json();
-      if (data.online) {
-        setPingStatus("online");
-        onLog(
-          `[OTA] ESP32 respondiendo correctamente en http://${cleanIp}/`,
-          "system"
+      if (useProxy) {
+        const res = await fetch(
+          `/api/ota?target=${encodeURIComponent(`http://${cleanIp}/`)}`
         );
+        const data = await res.json();
+        if (data.online) {
+          setPingStatus("online");
+          onLog(
+            `[OTA] ESP32 respondiendo correctamente en http://${cleanIp}/`,
+            "system"
+          );
+        } else {
+          setPingStatus("offline");
+          onLog(
+            `[OTA Error] ${data.error || `No se pudo conectar con el ESP32 en ${cleanIp}.`}`,
+            "error"
+          );
+        }
       } else {
-        setPingStatus("offline");
-        onLog(
-          `[OTA Error] No se pudo conectar con el ESP32 en ${cleanIp}.`,
-          "error"
-        );
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2500);
+        const res = await fetch(`http://${cleanIp}/`, {
+          method: "GET",
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (res.ok) {
+          setPingStatus("online");
+          onLog(
+            `[OTA] ESP32 respondiendo en modo directo en http://${cleanIp}/`,
+            "system"
+          );
+        } else {
+          setPingStatus("offline");
+          onLog(
+            `[OTA Error] ESP32 respondió HTTP ${res.status} en ${cleanIp}.`,
+            "error"
+          );
+        }
       }
     } catch {
       setPingStatus("offline");
-      onLog(`[OTA Error] Error al verificar la IP ${cleanIp}.`, "error");
+      onLog(
+        useProxy
+          ? `[OTA Error] Error al verificar la IP ${cleanIp} vía proxy.`
+          : `[OTA Error] No se pudo verificar http://${cleanIp}/ en modo directo (revisa Red Local o permiso de Contenido no seguro en el navegador).`,
+        "error"
+      );
     }
   };
 
@@ -356,7 +394,7 @@ export function OtaCard({
                   type="checkbox"
                   id="ota-proxy"
                   checked={useProxy}
-                  onChange={(e) => setUseProxy(e.target.checked)}
+                  onChange={(e) => setProxyOverride(e.target.checked)}
                   disabled={isUploading}
                   className="rounded border-app-grid text-app-green focus:ring-0 bg-app-bg cursor-pointer"
                 />

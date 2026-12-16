@@ -9,8 +9,11 @@ export function useSerialMonitor(maxLines = 500) {
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const isPausedRef = useRef<boolean>(false);
-  isPausedRef.current = isPaused;
   const logContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
 
   const addLog = useCallback(
     (text: string, type: SerialLogMessage["type"] = "stdout") => {

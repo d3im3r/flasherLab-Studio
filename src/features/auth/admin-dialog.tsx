@@ -59,13 +59,17 @@ export function AdminPanelDialog({
       if (el?.open) el.close();
       return;
     }
+    let cancelled = false;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (el && !el.open) {
       el.showModal();
     }
-    void loadUsers();
+    Promise.resolve().then(() => {
+      if (!cancelled) void loadUsers();
+    });
     return () => {
+      cancelled = true;
       document.body.style.overflow = overflow;
       if (el?.open) el.close();
     };

@@ -64,11 +64,16 @@ function hasValidDatabaseUrl(url: string | undefined): url is string {
   if (!url) return false;
   const trimmed = url.trim();
   if (!trimmed) return false;
-  if (trimmed.includes("[YOUR-PASSWORD]") || trimmed.includes("[YOUR-PROJECT-REF]")) {
+  if (
+    trimmed.includes("[YOUR-PASSWORD]") ||
+    trimmed.includes("[YOUR-PROJECT-REF]") ||
+    trimmed.includes("ep-example.") ||
+    trimmed.includes("://user:password@")
+  ) {
     if (!globalForAuth.__flasherlabWarnedPlaceholderDb) {
       globalForAuth.__flasherlabWarnedPlaceholderDb = true;
       console.warn(
-        "[FlasherLab Auth] DATABASE_URL contains placeholder credentials. Using local storage adapter."
+        "[FlasherLab Auth] DATABASE_URL contains placeholder credentials."
       );
     }
     return false;
@@ -76,24 +81,63 @@ function hasValidDatabaseUrl(url: string | undefined): url is string {
   return true;
 }
 
+function isRemotePostgresHost(connectionString: string): boolean {
+  return !/\/\/[^/]*@(localhost|127\.0\.0\.1)(:|\/)/i.test(connectionString);
+}
+
 function getDatabase() {
   const connectionString = process.env.DATABASE_URL?.trim();
   const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+  const isServerlessProd = Boolean(process.env.VERCEL) && !isBuildPhase;
+
   if (!process.env.NEXT_E2E && !isBuildPhase && hasValidDatabaseUrl(connectionString)) {
     const normalizedConnectionString = connectionString.replace(/:(\[)([^\][]+)(\])@/, ":$2@");
     if (!globalForAuth.__flasherlabPgPool) {
+      const useTls =
+        isRemotePostgresHost(normalizedConnectionString) &&
+        (normalizedConnectionString.includes("supabase.") ||
+          normalizedConnectionString.includes("neon.tech") ||
+          normalizedConnectionString.includes("sslmode=require"));
+
       globalForAuth.__flasherlabPgPool = new Pool({
         connectionString: normalizedConnectionString,
-        max: 10,
-        idleTimeoutMillis: 30000,
+        max: process.env.VERCEL ? 3 : 5,
+        idleTimeoutMillis: 15000,
+        connectionTimeoutMillis: 10000,
+        ...(useTls ? { ssl: { rejectUnauthorized: false } } : {}),
       });
     }
     return globalForAuth.__flasherlabPgPool;
   }
+
+  if (isServerlessProd) {
+    throw new Error(
+      "[FlasherLab Auth] DATABASE_URL válido es obligatorio en Vercel/producción. Configura tu URL de Supabase Pooler en Environment Variables."
+    );
+  }
+
   if (!globalForAuth.__flasherlabMemoryDb) {
     globalForAuth.__flasherlabMemoryDb = loadPersistedStore();
   }
   return memoryAdapter(globalForAuth.__flasherlabMemoryDb);
+}
+
+function getAuthSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET?.trim();
+  const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+  const isProdRuntime = process.env.NODE_ENV === "production" && !isBuildPhase;
+
+  if (secret && secret.length >= 32 && !secret.includes("replace-with-")) {
+    return secret;
+  }
+
+  if (isProdRuntime) {
+    throw new Error(
+      "[FlasherLab Auth] BETTER_AUTH_SECRET (>= 32 caracteres) es obligatorio en producción."
+    );
+  }
+
+  return "dev-only-flasherlab-secret-do-not-use-in-production-32ch";
 }
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
@@ -115,7 +159,7 @@ const baseURL = process.env.NODE_ENV === "development"
 
 export const auth = betterAuth({
   database: getDatabase(),
-  secret: process.env.BETTER_AUTH_SECRET || "flasherlab-studio-auth-secret-key-esp32-2026",
+  secret: getAuthSecret(),
   baseURL,
   trustedOrigins: Array.from(
     new Set([
@@ -201,3 +245,15 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 });
+
+export async function requireApprovedSession(headers: Headers) {
+  const session = await auth.api.getSession({ headers });
+  if (!session?.user) {
+    return { ok: false as const, status: 401, error: "Authentication required." };
+  }
+  const user = session.user as typeof session.user & { banned?: boolean | null; role?: string | null };
+  if (user.banned) {
+    return { ok: false as const, status: 403, error: "Account pending administrator approval." };
+  }
+  return { ok: true as const, session, user };
+}

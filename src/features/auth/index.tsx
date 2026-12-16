@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Users, LogOut, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/features/language";
-import { signIn, signOut, signUp, useSession } from "./client";
+import { signOut, useSession } from "./client";
 import { AdminPanelDialog } from "./admin-dialog";
 import { AuthScreen } from "./auth-screen";
 import { ADMIN_EMAIL } from "./server-constants";
@@ -83,11 +83,6 @@ export function ProtectedStudio({
 }) {
   const { translate } = useLanguage();
   const { data: session, isPending, refetch } = useSession();
-  const [initialCheckDone, setInitialCheckDone] = useState(false);
-
-  useEffect(() => {
-    if (!isPending) setInitialCheckDone(true);
-  }, [isPending]);
 
   async function handleSignOut() {
     if (session?.user) {
@@ -108,7 +103,7 @@ export function ProtectedStudio({
     });
   }
 
-  if (!initialCheckDone && isPending) {
+  if (isPending) {
     return (
       <main className="grid min-h-screen place-items-center bg-app-bg text-app-cyan font-mono text-sm">
         <div className="flex flex-col items-center gap-3">

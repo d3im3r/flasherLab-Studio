@@ -1,5 +1,7 @@
 name: Cloud Firmware Compiler
 
+run-name: "Compile ${{ inputs.project_type || 'microros' }} (${{ inputs.board || 'denky32' }}) [${{ inputs.build_id || 'manual' }}]"
+
 on:
   workflow_dispatch:
     inputs:
@@ -21,11 +23,20 @@ on:
         required: false
         default: "microros"
         type: string
+      build_id:
+        description: "Unique build correlation ID"
+        required: false
+        default: "manual"
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build:
     name: Compile Firmware with PlatformIO
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -35,6 +46,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Cache PlatformIO Core & Packages
         uses: actions/cache@v4
@@ -51,33 +63,71 @@ jobs:
         run: |
           pip install --upgrade platformio
 
-      - name: Prepare PlatformIO Project from Template Base
+      - name: Prepare & Validate PlatformIO Project from Template Base
         env:
           PROJECT_TYPE: ${{ inputs.project_type }}
           USER_MAIN_CPP: ${{ inputs.main_cpp }}
           USER_PLATFORMIO_INI: ${{ inputs.platformio_ini }}
         run: |
-          TEMPLATE_DIR="firmware-templates/microros"
-          if [ "$PROJECT_TYPE" = "general" ]; then
-            TEMPLATE_DIR="firmware-templates/general"
-          fi
+          python3 - <<'PY'
+          import os, re, shutil, sys
 
-          mkdir -p build_project/src build_project/include
-          cp -r "$TEMPLATE_DIR/include/." build_project/include/
-          cp "$TEMPLATE_DIR/merge-bin.py" build_project/merge-bin.py
-          if [ -f "$TEMPLATE_DIR/colcon.meta" ]; then
-            cp "$TEMPLATE_DIR/colcon.meta" build_project/colcon.meta
-          fi
+          project_type = "general" if os.environ.get("PROJECT_TYPE") == "general" else "microros"
+          template_dir = f"firmware-templates/{project_type}"
+          user_ini = os.environ.get("USER_PLATFORMIO_INI", "").replace("\r\n", "\n")
+          user_cpp = os.environ.get("USER_MAIN_CPP", "")
 
-          printf '%s\n' "$USER_PLATFORMIO_INI" > build_project/platformio.ini
-          printf '%s\n' "$USER_MAIN_CPP" > build_project/src/main.cpp
+          if not user_cpp.strip() or not user_ini.strip():
+              sys.exit("Error: main_cpp and platformio_ini are required.")
 
-          echo "=== Template base: $TEMPLATE_DIR ==="
-          ls -la build_project/include/
-          echo "=== platformio.ini ==="
-          cat build_project/platformio.ini
-          echo "=== src/main.cpp preview (first 25 lines) ==="
-          head -n 25 build_project/src/main.cpp
+          forbidden_directive = re.compile(
+              r"^\s*(upload_command|debug_server|debug_init_cmds|test_testing_command|monitor_filters|check_tool|src_dir|include_dir|lib_extra_dirs|packages_dir|workspace_dir|core_dir|shared_dir)\s*=",
+              re.IGNORECASE,
+          )
+          forbidden_token = re.compile(r"(`|\$\(|file://|\.\./|\.\.\\)")
+
+          clean_lines = []
+          for idx, line in enumerate(user_ini.split("\n"), start=1):
+              stripped = line.strip()
+              if not stripped or stripped.startswith(";") or stripped.startswith("#"):
+                  clean_lines.append(line)
+                  continue
+              if forbidden_token.search(line):
+                  sys.exit(f"Security error: forbidden shell/path token on platformio.ini line {idx}")
+              if forbidden_directive.search(line):
+                  sys.exit(f"Security error: forbidden directive on platformio.ini line {idx}")
+              if re.match(r"^\s*extra_scripts\s*=", line, re.IGNORECASE):
+                  val = line.split("=", 1)[1].strip()
+                  if val and val != "post:merge-bin.py":
+                      sys.exit(f"Security error: arbitrary extra_scripts blocked on line {idx}")
+                  clean_lines.append("extra_scripts = post:merge-bin.py")
+                  continue
+              clean_lines.append(line)
+
+          os.makedirs("build_project/src", exist_ok=True)
+          os.makedirs("build_project/include", exist_ok=True)
+
+          # Copy trusted template headers & merge-bin.py
+          src_inc = os.path.join(template_dir, "include")
+          if os.path.isdir(src_inc):
+              for fname in os.listdir(src_inc):
+                  src_path = os.path.join(src_inc, fname)
+                  if os.path.isfile(src_path):
+                      shutil.copy2(src_path, os.path.join("build_project/include", fname))
+
+          shutil.copy2(os.path.join(template_dir, "merge-bin.py"), "build_project/merge-bin.py")
+          colcon_src = os.path.join(template_dir, "colcon.meta")
+          if os.path.isfile(colcon_src):
+              shutil.copy2(colcon_src, "build_project/colcon.meta")
+
+          with open("build_project/platformio.ini", "w", encoding="utf-8") as f:
+              f.write("\n".join(clean_lines) + "\n")
+          with open("build_project/src/main.cpp", "w", encoding="utf-8") as f:
+              f.write(user_cpp + "\n")
+
+          print(f"=== Prepared template: {template_dir} ===")
+          print(f"platformio.ini: {len(user_ini)} bytes | src/main.cpp: {len(user_cpp)} bytes")
+          PY
 
       - name: Compile with PlatformIO
         working-directory: build_project
@@ -108,4 +158,4 @@ jobs:
         with:
           name: compiled-firmware-${{ inputs.board }}-${{ github.run_id }}
           path: build_project/dist/*
-          retention-days: 7
+          retention-days: 1
